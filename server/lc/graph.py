@@ -44,11 +44,12 @@ def build_legal_graph(
     def retrieve(state: LegalGraphState) -> dict:
         started = time.perf_counter()
         reformulation = self_query_service.reformulate_and_extract(state["question"])
+        search_query = f"{state['question']} {reformulation['reformulated_query']}"
         candidates = KanoonRetriever(
             hybrid_search=hybrid_search,
             top_k=state.get("top_k", 5),
             enable_rerank=state.get("enable_rerank", True),
-        ).invoke(reformulation["reformulated_query"])
+        ).invoke(search_query)
         timings = dict(state.get("timings", {}))
         timings["retrieve_ms"] = (time.perf_counter() - started) * 1000
         return {

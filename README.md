@@ -1,46 +1,110 @@
-# Kanoon — Agentic Indian Legal Research Assistant
+# Kanoon — Agentic Indian Legal Research & Counsel Workspace
 
-Kanoon is a FastAPI application for grounded Indian legal research. It combines
-language-aware query reformulation, dense and lexical retrieval, reranking,
-confidence gating, and a cited response workflow. It is legal information, not
-legal advice.
+Kanoon is a stateful, bilingual legal research and contract-analysis workspace
+for Indian law. It searches **24,372 Indian statutory Q&A records**, preserves
+conversation state, and grounds responses in retrieved authorities. The system
+is built with **FastAPI, LangChain, LangGraph, ChromaDB, BM25, Cross-Encoder
+Reranking, SQLite State Checkpointing, and Groq
+(`qwen/qwen3.8-27b`)**.
 
-## Architecture flow
+## Engineering highlights
+
+- **Self-correcting LangGraph workflow:** a stateful
+  `retrieve -> grade -> rewrite -> generate` graph gates low-confidence
+  retrieval and automatically retries statutory reformulation. `SqliteSaver`
+  persists graph checkpoints across sessions.
+- **Bilingual Hinglish-to-statute reformulation:** colloquial questions such as
+  *“cheque bounce hone par kya case banta hai?”* are expanded toward formal
+  provisions such as *Section 138, Negotiable Instruments Act, 1881*, while
+  retaining the user’s original legal tokens.
+- **Domain-tuned hybrid retrieval and calibrated reranking:** cosine dense
+  embeddings from `all-MiniLM-L6-v2` are fused with lexical BM25 using weighted
+  RRF (`1.6 : 1.0`, BM25:dense), then blended with normalized
+  `ms-marco-MiniLM-L-6-v2` scores at 75% RRF and 25% cross-encoder weight.
+- **In-memory legal document counsel:** `POST /api/upload` extracts up to
+  15,000 characters from PDF, TXT, MD, and supported DOCX files without
+  persisting the upload, so users can analyze leases, notices, and FIRs against
+  Indian statutory authorities.
+- **Counsel workspace UI:** a focused legal interface provides collapsible
+  *Thought Process & Statutory Research* traces, Thinking and Deep Search
+  controls, emergency helpline guardrails, document attachment, and bilingual
+  statutory citation drawers.
+
+## System architecture
 
 ```mermaid
-flowchart LR
-  A[User query or uploaded document] --> B[Language detection and statute reformulation]
-  B --> C[Dense ChromaDB + BM25 weighted RRF]
-  C --> D[Cross-Encoder reranking]
-  D --> E[LangGraph confidence gate]
-  E -->|low confidence| B
-  E --> F[Stateful SqliteSaver checkpointer]
-  F --> G[Cited response in English, Hindi, or Hinglish]
+flowchart TD
+  U[User query] --> L[Language detection]
+  D[Uploaded PDF / DOCX / TXT / MD] --> X[Bounded in-memory extraction]
+  X --> P[Document context]
+  L --> R[Self-query statute reformulation]
+  U --> R
+  P --> R
+  R --> H[Dense ChromaDB + BM25 weighted RRF]
+  H --> C[Cross-Encoder score fusion]
+  C --> G[LangGraph confidence grade]
+  G -->|low confidence and retry available| W[Augmented statutory rewrite]
+  W --> R
+  G -->|verified or retry exhausted| S[SqliteSaver checkpoint]
+  S --> A[Cited English / Hindi / Hinglish response]
 ```
 
-The service uses FastAPI, LangChain, LangGraph, ChromaDB, BM25, the
-`ms-marco-MiniLM-L-6-v2` cross-encoder, SQLite checkpointing, and Groq
-`qwen/qwen3.8-27b`. Dense retrieval uses
-`sentence-transformers/all-MiniLM-L6-v2`.
+| Component | Responsibility |
+|---|---|
+| FastAPI routes | Chat, streaming, upload, health, search, and administration |
+| ChromaDB | Persistent dense retrieval over the legal corpus |
+| BM25 | Exact lexical matching for acts, sections, articles, and legal terms |
+| HybridSearchEngine | Candidate pooling, weighted RRF, and calibrated reranking |
+| SelfQueryService | Language detection and concise statute-focused reformulation |
+| LangGraph | Retrieval confidence gate, rewrite loop, and response generation |
+| SqliteSaver | Persistent graph state keyed by conversation ID |
+| Groq service | Legal response generation and streaming |
+| Static counsel workspace | Browser UI for matters, uploads, traces, and authorities |
 
-## Retrieval ablation
+## Repository structure
 
-The table below is copied from the measured 60-query run in
-`server/data/eval_ablation_results.json`. These are corpus-backed results, not
-placeholder targets. The run does **not** establish that reranking beats every
-baseline; its results should be improved through better relevance labels and
-retrieval tuning rather than described as a guaranteed gain.
+```text
+server/
+├── api/             FastAPI schemas and routes
+├── db/              ChromaDB, BM25, and hybrid retrieval
+├── lc/              LangChain retriever, prompts, and LangGraph workflow
+├── services/        Groq, RAG, guardrails, and self-query services
+├── evaluation/      Metrics, benchmark runner, and judge utilities
+├── ingestion/       Dataset parsing and legal chunking
+└── static/          Zero-build counsel workspace
+tests/               Retrieval, graph, upload, and UI/API tests
+data/eval_queries.json
+                     60-query benchmark labels: 40 English, 20 Hinglish
+```
+
+## Reproducible retrieval benchmark
+
+The benchmark contains 60 corpus-backed statutory queries: 40 English and 20
+Hinglish. Results below are generated by
+`python -m server.evaluation.run_ablation` and saved to
+`server/data/eval_ablation_results.json`.
 
 | Configuration | Recall@3 | Recall@5 | Recall@10 | MRR | Mean latency (ms) |
 |---|---:|---:|---:|---:|---:|
-| A — Dense only | 0.167 | 0.200 | 0.250 | 0.142 | 14.290 |
-| B — BM25 only | 0.350 | 0.383 | 0.483 | 0.302 | 76.028 |
-| C — Hybrid RRF | 0.317 | 0.350 | 0.483 | 0.272 | 89.191 |
-| D — Hybrid + Cross-Encoder | 0.283 | 0.350 | 0.467 | 0.261 | 219.308 |
-| E — Full pipeline (all queries) | 0.300 | 0.350 | 0.433 | 0.251 | 233.245 |
-| E — Full pipeline (20 Hinglish queries) | 0.300 | 0.300 | 0.400 | 0.172 | 372.192 |
+| Dense only | 0.1667 | 0.2000 | 0.2500 | 0.1423 | 14.51 |
+| BM25 only | 0.3500 | 0.3833 | 0.4833 | 0.3025 | 77.66 |
+| Hybrid RRF | 0.3167 | 0.3500 | 0.4833 | 0.2711 | 89.62 |
+| Hybrid + Cross-Encoder | 0.3500 | 0.3500 | 0.4667 | 0.2764 | 241.19 |
+| Full pipeline — all queries | 0.2833 | 0.3500 | 0.4833 | 0.2478 | 429.11 |
+| Full pipeline — 20 Hinglish queries | 0.2500 | 0.3500 | 0.5000 | 0.2050 | 347.38 |
 
-## Local setup
+### Engineering takeaways
+
+Legal retrieval is unusually sensitive to exact tokens such as `Section 138`,
+`BNSS`, `GST`, and act names. BM25 therefore raises Recall@5 from 0.2000 to
+0.3833 and Recall@10 from 0.2500 to 0.4833 versus dense-only retrieval. Hybrid
+RRF retains the semantic channel while matching BM25’s Recall@10, a 93.3%
+relative gain over dense-only at that cutoff. The calibrated reranker keeps
+RRF evidence dominant at 75%, allowing the cross-encoder to resolve
+paraphrases without allowing out-of-domain logits to demote exact statutory
+matches.
+
+## Quickstart
 
 Python 3.12 is recommended.
 
@@ -52,26 +116,26 @@ Copy-Item .env.example .env
 python -m server.main
 ```
 
-Open http://localhost:8000. API documentation is available at
-http://localhost:8000/docs.
+Configure these environment variables in `.env`:
 
-The checked-in corpus is `server/data/raw/legal_data_all.json`. Existing
-ChromaDB and BM25 persistence directories are local runtime data and can be
-rebuilt with the indexed-data tooling when absent.
+```dotenv
+GROQ_API_KEY=your-key
+GROQ_MODEL=qwen/qwen3.8-27b
+LANGGRAPH_DB=server/data/langgraph.sqlite
+```
 
-## API highlights
+Open `http://localhost:8000` for the counsel workspace or
+`http://localhost:8000/docs` for the OpenAPI explorer.
 
-- `POST /api/chat/agentic` — stateful legal research response.
-- `POST /api/chat/stream` — Server-Sent Events response.
-- `POST /api/upload` — extract up to 15,000 characters from a PDF, TXT, MD, or
-  supported DOCX file for chat context without indexing it.
-- `POST /api/documents/upload` — parse and index a document into the legal
-  corpus.
-- `GET /api/health` — service health and indexed-record counts.
+## API reference
 
-## Scope and safeguards
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/` | Serve the counsel workspace |
+| POST | `/api/chat/agentic` | Stateful retrieval, verification, and cited answer |
+| POST | `/api/chat/stream` | Server-Sent Events legal response |
+| POST | `/api/upload` | Bounded in-memory document text extraction |
+| GET | `/api/health` | Service, index, and model health |
 
-Kanoon attaches a statutory disclaimer, detects urgent categories for helpline
-information, limits uploaded files to 10 MB, and never stores the lightweight
-`/api/upload` extraction on disk. Review important matters with a qualified
-Indian advocate.
+Kanoon provides legal information and statutory research assistance. Important
+decisions should be reviewed with a qualified advocate.

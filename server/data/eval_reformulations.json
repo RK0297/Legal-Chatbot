@@ -752,5 +752,740 @@
     ],
     "category": "Civil Law",
     "detected_language": "English"
+  },
+  "[\"FIR darj nahi ho rahi, police ko kya karna chahiye?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "FIR darj nahi ho rahi, police ko kya karna chahiye?",
+    "reformulated_query": "Police duty to register FIR under Section 154 CrPC",
+    "keywords": [
+      "CrPC",
+      "Section 154",
+      "FIR",
+      "Police duty"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"non-bailable offence mein bail kaise milegi?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "non-bailable offence mein bail kaise milegi?",
+    "reformulated_query": "Conditions for granting bail in non-bailable offences under CrPC",
+    "keywords": [
+      "CrPC",
+      "Section 437",
+      "Section 439",
+      "Non-bailable offence",
+      "Bail"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"divorce ke baad alimony ya maintenance ka rule kya hai?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "divorce ke baad alimony ya maintenance ka rule kya hai?",
+    "reformulated_query": "Rules for alimony and maintenance after divorce under Indian law",
+    "keywords": [
+      "Alimony",
+      "Maintenance",
+      "Divorce",
+      "Family Law"
+    ],
+    "category": "Family Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"tenant ghar khali nahi kar raha, malik kya kare?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "tenant ghar khali nahi kar raha, malik kya kare?",
+    "reformulated_query": "Legal remedy for landlord to evict tenant refusing to vacate premises",
+    "keywords": [
+      "Eviction",
+      "Landlord",
+      "Tenant",
+      "Rent Control Act",
+      "Specific Relief Act"
+    ],
+    "category": "Civil Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"online fraud ke baad IT Act mein complaint kaise karein?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "online fraud ke baad IT Act mein complaint kaise karein?",
+    "reformulated_query": "Procedure to file complaint under IT Act for online fraud",
+    "keywords": [
+      "IT Act",
+      "Online fraud",
+      "Complaint procedure",
+      "Cyber crime"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"defective product ke liye consumer complaint kaise file karein?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "defective product ke liye consumer complaint kaise file karein?",
+    "reformulated_query": "Procedure to file consumer complaint for defective product under Consumer Protection Act",
+    "keywords": [
+      "Consumer Protection Act",
+      "Defective product",
+      "Consumer complaint",
+      "Filing procedure"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"baap ki property mein beti ka inheritance right kya hai?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "baap ki property mein beti ka inheritance right kya hai?",
+    "reformulated_query": "Daughter inheritance rights in father's property under Hindu Succession Act",
+    "keywords": [
+      "Hindu Succession Act",
+      "Section 6",
+      "Daughter",
+      "Inheritance rights",
+      "Coparcener"
+    ],
+    "category": "Family Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"zameen ka partition family mein kaise hota hai?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "zameen ka partition family mein kaise hota hai?",
+    "reformulated_query": "Legal procedure for partition of ancestral property among family members",
+    "keywords": [
+      "Partition Act",
+      "Hindu Succession Act",
+      "Ancestral Property",
+      "Family Partition"
+    ],
+    "category": "Family Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"domestic violence mein protection order kaise milega?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "domestic violence mein protection order kaise milega?",
+    "reformulated_query": "Procedure to obtain protection order under Protection of Women from Domestic Violence Act",
+    "keywords": [
+      "Protection of Women from Domestic Violence Act",
+      "Protection Order",
+      "Section 18",
+      "Relief"
+    ],
+    "category": "Family Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"police arrest kare to mere rights kya hain?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "police arrest kare to mere rights kya hain?",
+    "reformulated_query": "Rights of arrested person under Section 50 CrPC",
+    "keywords": [
+      "CrPC",
+      "Section 50",
+      "Arrest rights",
+      "Police procedure"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"anticipatory bail kab mil sakti hai?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "anticipatory bail kab mil sakti hai?",
+    "reformulated_query": "Conditions for grant of anticipatory bail under Section 438 CrPC",
+    "keywords": [
+      "Anticipatory Bail",
+      "Section 438",
+      "CrPC",
+      "Bail"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"defamation ke liye civil remedy kya hai?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "defamation ke liye civil remedy kya hai?",
+    "reformulated_query": "Civil remedy for defamation under Indian law",
+    "keywords": [
+      "Defamation",
+      "Civil remedy",
+      "Tort",
+      "Damages"
+    ],
+    "category": "Civil Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"minor bachche ki custody ka decision kaise hota hai?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "minor bachche ki custody ka decision kaise hota hai?",
+    "reformulated_query": "custody of minor child decision criteria family law",
+    "keywords": [
+      "custody",
+      "minor child",
+      "family law",
+      "guardianship"
+    ],
+    "category": "Family Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"property sale agreement tootne par kya remedy hai?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "property sale agreement tootne par kya remedy hai?",
+    "reformulated_query": "Remedies for breach of property sale agreement under Indian law",
+    "keywords": [
+      "Property Sale Agreement",
+      "Breach of Contract",
+      "Specific Performance",
+      "Damages",
+      "Transfer of Property Act"
+    ],
+    "category": "Civil Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"copyright infringe hone par legal action kya hai?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "copyright infringe hone par legal action kya hai?",
+    "reformulated_query": "Legal remedies for copyright infringement under Copyright Act India",
+    "keywords": [
+      "Copyright Act",
+      "Infringement",
+      "Civil Remedies",
+      "Criminal Liability"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"workplace sexual harassment ki complaint kahan karein?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "workplace sexual harassment ki complaint kahan karein?",
+    "reformulated_query": "Where to file workplace sexual harassment complaint under POSH Act",
+    "keywords": [
+      "POSH Act",
+      "Internal Complaint Committee",
+      "Sexual Harassment",
+      "Complaint Filing"
+    ],
+    "category": "General",
+    "detected_language": "Hinglish"
+  },
+  "[\"right to information ke under application kaise den?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "right to information ke under application kaise den?",
+    "reformulated_query": "Procedure for filing application under Right to Information Act",
+    "keywords": [
+      "Right to Information Act",
+      "Application procedure",
+      "RTI",
+      "Section 6"
+    ],
+    "category": "General",
+    "detected_language": "Hinglish"
+  },
+  "[\"GST notice ke against appeal kaise file karein?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "GST notice ke against appeal kaise file karein?",
+    "reformulated_query": "Procedure to file appeal against GST notice under GST Act",
+    "keywords": [
+      "GST Act",
+      "Appeal",
+      "Notice",
+      "Section 107"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"What legal ingredients must be proved for theft under Indian criminal law?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What legal ingredients must be proved for theft under Indian criminal law?",
+    "reformulated_query": "Legal ingredients to prove theft under Section 378 Indian Penal Code",
+    "keywords": [
+      "Indian Penal Code",
+      "Section 378",
+      "Theft",
+      "Legal ingredients"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"How is culpable homicide distinguished from murder?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "How is culpable homicide distinguished from murder?",
+    "reformulated_query": "Distinction between culpable homicide and murder under Indian Penal Code",
+    "keywords": [
+      "IPC",
+      "Section 299",
+      "Section 300",
+      "Culpable Homicide",
+      "Murder"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What punishment is prescribed for criminal breach of trust?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What punishment is prescribed for criminal breach of trust?",
+    "reformulated_query": "Punishment for criminal breach of trust under Indian Penal Code",
+    "keywords": [
+      "Indian Penal Code",
+      "Section 406",
+      "Section 409",
+      "Criminal Breach of Trust",
+      "Punishment"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What are the statutory requirements for a valid FIR?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What are the statutory requirements for a valid FIR?",
+    "reformulated_query": "Statutory requirements for filing a valid First Information Report under CrPC",
+    "keywords": [
+      "CrPC",
+      "Section 154",
+      "FIR",
+      "First Information Report",
+      "Criminal Procedure Code"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"When can a magistrate order investigation under criminal procedure?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "When can a magistrate order investigation under criminal procedure?",
+    "reformulated_query": "Conditions for magistrate to order investigation under CrPC",
+    "keywords": [
+      "CrPC",
+      "Section 156(3)",
+      "Magistrate",
+      "Investigation order"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What safeguards apply when police arrest a person?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What safeguards apply when police arrest a person?",
+    "reformulated_query": "Safeguards applicable during police arrest under CrPC and Constitution",
+    "keywords": [
+      "Police arrest",
+      "Safeguards",
+      "CrPC",
+      "Constitution",
+      "Arrest procedure"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"When may a court grant regular bail?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "When may a court grant regular bail?",
+    "reformulated_query": "Conditions for grant of regular bail under Section 439 CrPC",
+    "keywords": [
+      "CrPC",
+      "Section 439",
+      "Regular Bail",
+      "Bail Conditions"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What presumptions arise in proceedings under the Negotiable Instruments Act?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What presumptions arise in proceedings under the Negotiable Instruments Act?",
+    "reformulated_query": "Presumptions under Section 139 Negotiable Instruments Act proceedings",
+    "keywords": [
+      "Negotiable Instruments Act",
+      "Section 139",
+      "Presumption of Dishonesty",
+      "Legal Presumption"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"How can a consumer seek relief for a defective service?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "How can a consumer seek relief for a defective service?",
+    "reformulated_query": "Consumer relief for defective service under Consumer Protection Act",
+    "keywords": [
+      "Consumer Protection Act",
+      "Defective service",
+      "Consumer relief",
+      "Section 2(11)"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"Which remedies are available for unfair trade practice?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "Which remedies are available for unfair trade practice?",
+    "reformulated_query": "Legal remedies available for unfair trade practices under consumer protection law",
+    "keywords": [
+      "Consumer Protection Act",
+      "Unfair Trade Practice",
+      "Legal Remedies",
+      "Consumer Rights"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"How is maintenance determined in matrimonial proceedings?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "How is maintenance determined in matrimonial proceedings?",
+    "reformulated_query": "Determination of maintenance in matrimonial proceedings under Family Law",
+    "keywords": [
+      "Maintenance",
+      "Matrimonial proceedings",
+      "Family Law",
+      "Alimony"
+    ],
+    "category": "Family Law",
+    "detected_language": "English"
+  },
+  "[\"What factors govern custody and guardianship of a minor?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What factors govern custody and guardianship of a minor?",
+    "reformulated_query": "Factors governing custody and guardianship of a minor child",
+    "keywords": [
+      "Guardians and Wards Act",
+      "Hindu Minority and Guardianship Act",
+      "custody",
+      "guardianship",
+      "minor"
+    ],
+    "category": "Family Law",
+    "detected_language": "English"
+  },
+  "[\"How is divorce granted on the ground of cruelty?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "How is divorce granted on the ground of cruelty?",
+    "reformulated_query": "Divorce grounds cruelty Indian law provisions",
+    "keywords": [
+      "Divorce",
+      "Cruelty",
+      "Family Law",
+      "Grounds"
+    ],
+    "category": "Family Law",
+    "detected_language": "English"
+  },
+  "[\"How are ancestral property rights distributed among heirs?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "How are ancestral property rights distributed among heirs?",
+    "reformulated_query": "Distribution of ancestral property rights among legal heirs",
+    "keywords": [
+      "Ancestral Property",
+      "Legal Heirs",
+      "Hindu Succession Act",
+      "Distribution"
+    ],
+    "category": "Family Law",
+    "detected_language": "English"
+  },
+  "[\"What is the legal process for partition of joint property?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What is the legal process for partition of joint property?",
+    "reformulated_query": "Legal process for partition of joint Hindu family property",
+    "keywords": [
+      "Partition",
+      "Joint Family Property",
+      "Hindu Law",
+      "Civil Procedure"
+    ],
+    "category": "Family Law",
+    "detected_language": "English"
+  },
+  "[\"What remedies exist for unlawful possession of immovable property?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What remedies exist for unlawful possession of immovable property?",
+    "reformulated_query": "Legal remedies for unlawful possession of immovable property under Indian law",
+    "keywords": [
+      "Unlawful possession",
+      "Immovable property",
+      "Specific Relief Act",
+      "Civil remedy",
+      "Ejectment"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
+  },
+  "[\"What notice is required before an eviction proceeding?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What notice is required before an eviction proceeding?",
+    "reformulated_query": "Statutory notice requirements before eviction proceedings under tenancy laws",
+    "keywords": [
+      "Eviction",
+      "Notice",
+      "Tenancy Act",
+      "Section 106",
+      "Section 111"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
+  },
+  "[\"What is the remedy for breach of a contract?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What is the remedy for breach of a contract?",
+    "reformulated_query": "Legal remedies for breach of contract under Indian law",
+    "keywords": [
+      "Breach of Contract",
+      "Specific Performance",
+      "Damages",
+      "Indian Contract Act"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"What constitutes criminal intimidation?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What constitutes criminal intimidation?",
+    "reformulated_query": "Definition and elements of criminal intimidation under Indian Penal Code",
+    "keywords": [
+      "Indian Penal Code",
+      "Section 503",
+      "Criminal Intimidation",
+      "Definition"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What offences are covered by the Information Technology Act cyber provisions?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What offences are covered by the Information Technology Act cyber provisions?",
+    "reformulated_query": "Offences covered under Information Technology Act cyber provisions",
+    "keywords": [
+      "Information Technology Act",
+      "Cyber offences",
+      "Section 43",
+      "Section 66"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What evidence should be preserved in an online cybercrime complaint?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What evidence should be preserved in an online cybercrime complaint?",
+    "reformulated_query": "Evidence preservation requirements for online cybercrime complaints under IT Act",
+    "keywords": [
+      "Information Technology Act",
+      "Cybercrime",
+      "Evidence preservation",
+      "Digital evidence"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What protection is available against domestic violence?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What protection is available against domestic violence?",
+    "reformulated_query": "Protection available under Protection of Women from Domestic Violence Act",
+    "keywords": [
+      "Protection of Women from Domestic Violence Act",
+      "Domestic Violence",
+      "Protection Order",
+      "Relief"
+    ],
+    "category": "Family Law",
+    "detected_language": "English"
+  },
+  "[\"How should a workplace sexual harassment complaint be investigated?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "How should a workplace sexual harassment complaint be investigated?",
+    "reformulated_query": "Investigation procedure for workplace sexual harassment complaints under POSH Act",
+    "keywords": [
+      "POSH Act",
+      "Internal Committee",
+      "Investigation procedure",
+      "Workplace sexual harassment"
+    ],
+    "category": "General",
+    "detected_language": "English"
+  },
+  "[\"What protection does copyright law provide to an original work?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What protection does copyright law provide to an original work?",
+    "reformulated_query": "Copyright Act 1957 protection of original literary artistic works",
+    "keywords": [
+      "Copyright Act 1957",
+      "Original work",
+      "Copyright protection",
+      "Section 13"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"How can a citizen file and pursue a request under the Right to Information Act?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "How can a citizen file and pursue a request under the Right to Information Act?",
+    "reformulated_query": "Procedure to file and pursue Right to Information Act request",
+    "keywords": [
+      "Right to Information Act",
+      "Section 6",
+      "Section 19",
+      "First Appellate Authority",
+      "Information Commission"
+    ],
+    "category": "General",
+    "detected_language": "English"
+  },
+  "[\"What appeal remedies exist against an assessment under income tax law?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What appeal remedies exist against an assessment under income tax law?",
+    "reformulated_query": "Appeal remedies against income tax assessment under Income Tax Act",
+    "keywords": [
+      "Income Tax Act",
+      "Appeal",
+      "Assessment",
+      "Remedy"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"What is the legal effect of a power of attorney?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What is the legal effect of a power of attorney?",
+    "reformulated_query": "Legal effect and validity of power of attorney under Indian law",
+    "keywords": [
+      "Power of Attorney",
+      "Legal effect",
+      "Agency",
+      "Validity"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
+  },
+  "[\"What are the grounds for a writ petition before a High Court?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What are the grounds for a writ petition before a High Court?",
+    "reformulated_query": "Grounds for filing writ petition under Article 226 High Court",
+    "keywords": [
+      "Article 226",
+      "Writ Petition",
+      "High Court",
+      "Constitution of India"
+    ],
+    "category": "Constitutional Law",
+    "detected_language": "English"
+  },
+  "[\"How does limitation affect a civil suit?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "How does limitation affect a civil suit?",
+    "reformulated_query": "Effect of limitation period on filing civil suit under Limitation Act",
+    "keywords": [
+      "Limitation Act",
+      "Civil Suit",
+      "Limitation Period",
+      "Bar of Limitation"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
+  },
+  "[\"What relief can be sought for breach of fiduciary duty?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What relief can be sought for breach of fiduciary duty?",
+    "reformulated_query": "Relief for breach of fiduciary duty in Indian law",
+    "keywords": [
+      "Fiduciary duty",
+      "Breach",
+      "Relief",
+      "Equitable remedies"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
+  },
+  "[\"What is the legal process for registering a trademark?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What is the legal process for registering a trademark?",
+    "reformulated_query": "Legal process for trademark registration under Trade Marks Act",
+    "keywords": [
+      "Trade Marks Act",
+      "Trademark registration",
+      "Intellectual Property",
+      "Legal process"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"What are the principal provisions governing insolvency proceedings?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What are the principal provisions governing insolvency proceedings?",
+    "reformulated_query": "Principal provisions governing insolvency proceedings under Insolvency and Bankruptcy Code",
+    "keywords": [
+      "Insolvency and Bankruptcy Code",
+      "Insolvency proceedings",
+      "Corporate insolvency",
+      "IBC"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"What rules govern evidence of electronic records?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What rules govern evidence of electronic records?",
+    "reformulated_query": "Rules governing admissibility of electronic records evidence under Indian law",
+    "keywords": [
+      "Information Technology Act",
+      "Section 65B",
+      "Electronic Evidence",
+      "Admissibility"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"income tax notice aaye to appeal kaise karein?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "income tax notice aaye to appeal kaise karein?",
+    "reformulated_query": "Appeal procedure against income tax notice under Income Tax Act",
+    "keywords": [
+      "Income Tax Act",
+      "Appeal",
+      "Notice",
+      "Section 246",
+      "Section 247"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"What constitutional protection is associated with Article 30?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What constitutional protection is associated with Article 30?",
+    "reformulated_query": "Constitutional protection rights of minorities under Article 30",
+    "keywords": [
+      "Article 30",
+      "Constitution of India",
+      "Minority Rights",
+      "Educational Institutions"
+    ],
+    "category": "Constitutional Law",
+    "detected_language": "English"
+  },
+  "[\"How should a force majeure clause be drafted under Indian law?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "How should a force majeure clause be drafted under Indian law?",
+    "reformulated_query": "Drafting force majeure clauses under Indian contract law",
+    "keywords": [
+      "Indian Contract Act",
+      "Force Majeure",
+      "Section 56",
+      "Frustration of Contract"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"What legal risks arise from operating a drone delivery service in India?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What legal risks arise from operating a drone delivery service in India?",
+    "reformulated_query": "Legal risks drone delivery service operation India regulations",
+    "keywords": [
+      "Drone Rules 2021",
+      "DGCA Regulations",
+      "Aircraft Act 1934",
+      "Liability",
+      "Compliance"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"What is substantial tax evasion under Indian law?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What is substantial tax evasion under Indian law?",
+    "reformulated_query": "Definition of substantial tax evasion under Indian Income Tax Act",
+    "keywords": [
+      "Income Tax Act",
+      "Tax Evasion",
+      "Substantial",
+      "Definition"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"What payment methods may be used for a statutory payment?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What payment methods may be used for a statutory payment?",
+    "reformulated_query": "Permissible modes of payment for statutory dues under Indian law",
+    "keywords": [
+      "Statutory payment",
+      "Modes of payment",
+      "Legal tender",
+      "Payment methods"
+    ],
+    "category": "General",
+    "detected_language": "English"
+  },
+  "[\"What is the legal framework for regulation of mines and mineral development?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "What is the legal framework for regulation of mines and mineral development?",
+    "reformulated_query": "Legal framework for regulation of mines and mineral development in India",
+    "keywords": [
+      "Mines and Minerals (Development and Regulation) Act",
+      "Mineral development",
+      "Regulatory framework",
+      "Mining rights"
+    ],
+    "category": "General",
+    "detected_language": "English"
+  },
+  "[\"court ka order todne par kya saza ho sakti hai?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "court ka order todne par kya saza ho sakti hai?",
+    "reformulated_query": "Punishment for contempt of court order under Indian law",
+    "keywords": [
+      "Contempt of Courts Act",
+      "Section 12",
+      "Contempt",
+      "Punishment"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"How does a court officially serve its orders and notices?\", \"qwen/qwen3.8-27b\"]": {
+    "original_query": "How does a court officially serve its orders and notices?",
+    "reformulated_query": "Legal procedure for service of court orders and notices",
+    "keywords": [
+      "Service of process",
+      "Court orders",
+      "Legal notices",
+      "CPC",
+      "CrPC"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
   }
 }

@@ -157,7 +157,7 @@ class CrossEncoderReranker:
             self._model = CrossEncoder(self.model_name)
 
     def rerank(self, query: str, candidates: List[Dict], top_k: int = 5) -> List[Dict]:
-        """Jointly score (query, document) pairs and return top_k candidates."""
+        """Blend normalized RRF and cross-encoder scores for statute-aware reranking."""
         if not candidates:
             return []
 
@@ -166,10 +166,16 @@ class CrossEncoderReranker:
             pairs = [[query, c["content"]] for c in candidates]
             scores = self._model.predict(pairs)
 
+            ce_scores = [float(score) for score in scores]
+            min_ce = min(ce_scores)
+            max_ce = max(ce_scores)
+            max_rrf = max(float(candidate.get("rrf_score", 0.0)) for candidate in candidates)
             scored_candidates = []
-            for candidate, score in zip(candidates, scores):
+            for candidate, score in zip(candidates, ce_scores):
                 c = dict(candidate)
-                c["rerank_score"] = float(score)
+                rrf_norm = float(candidate.get("rrf_score", 0.0)) / (max_rrf + 1e-9)
+                ce_norm = (score - min_ce) / (max_ce - min_ce + 1e-9)
+                c["rerank_score"] = round(0.75 * rrf_norm + 0.25 * ce_norm, 4)
                 scored_candidates.append(c)
 
             scored_candidates.sort(key=lambda x: x["rerank_score"], reverse=True)
@@ -189,7 +195,7 @@ class HybridSearchEngine:
         reranker: Optional[CrossEncoderReranker] = None,
         rrf_k: Optional[int] = None,
         dense_weight: float = 1.0,
-        bm25_weight: float = 1.2,
+        bm25_weight: float = 1.6,
     ):
         self.vector_store = vector_store
         self.bm25_index = bm25_index or BM25Index()

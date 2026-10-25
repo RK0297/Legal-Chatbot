@@ -72,7 +72,8 @@ def main():
                     reformulations[key] = SelfQueryService(
                         GroqService()
                     ).reformulate_and_extract(query)
-                search_query = reformulations[key]["reformulated_query"]
+                reformulated_query = reformulations[key]["reformulated_query"]
+                search_query = f"{query} {reformulated_query}"
             started = time.perf_counter()
             ids = _search(engine, search_query, kind, rerank)
             elapsed_ms = (time.perf_counter() - started) * 1000
