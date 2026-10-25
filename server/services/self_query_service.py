@@ -64,11 +64,11 @@ class SelfQueryService:
         system_prompt = (
             "You are an expert legal query analyzer for Indian jurisprudence (Constitution, IPC/BNS, CrPC/BNSS, CPC, NI Act, etc.).\n"
             "Your task is to analyze citizen queries written in English, Hindi (Devanagari), or Hinglish (Hindi in Roman script).\n"
-            "If the query is in Hindi or Hinglish, TRANSLATE and REFORMULATE the core legal problem into formal Indian statutory search terms in ENGLISH, "
-            "identifying the relevant Acts, Sections, and legal remedies for search indexing.\n\n"
+            "Translate Hindi or Hinglish into one concise English search query of 6 to 15 words. "
+            "Preserve exact Act names, section numbers, and core legal terms; do not add facts or explanations.\n\n"
             "Respond ONLY with a valid JSON object matching this schema:\n"
             "{\n"
-            '  "reformulated_query": "Formal statutory search query in ENGLISH citing applicable Indian Acts and sections",\n'
+            '  "reformulated_query": "One concise 6-15 word English statute-focused search query",\n'
             '  "keywords": ["Statute title", "Section number", "Legal maxim", "Core remedy"],\n'
             '  "category": "Constitutional Law | Criminal Law | Civil Law | Family Law | Commercial Law | General",\n'
             '  "detected_language": "English | Hindi | Hinglish"\n'
@@ -109,4 +109,3 @@ class SelfQueryService:
         except Exception as e:
             logger.warning(f"Self-Query reformulation failed: {e}. Utilizing fallback query.")
             return fallback_result
-

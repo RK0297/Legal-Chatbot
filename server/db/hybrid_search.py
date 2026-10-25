@@ -188,11 +188,15 @@ class HybridSearchEngine:
         bm25_index: Optional[BM25Index] = None,
         reranker: Optional[CrossEncoderReranker] = None,
         rrf_k: Optional[int] = None,
+        dense_weight: float = 1.0,
+        bm25_weight: float = 1.2,
     ):
         self.vector_store = vector_store
         self.bm25_index = bm25_index or BM25Index()
         self.reranker = reranker or CrossEncoderReranker()
         self.rrf_k = rrf_k or int(os.getenv("RRF_K", "60"))
+        self.dense_weight = dense_weight
+        self.bm25_weight = bm25_weight
         self.last_timings = {}
 
     def reciprocal_rank_fusion(
@@ -200,6 +204,8 @@ class HybridSearchEngine:
         dense_results: List[Dict],
         sparse_results: List[Dict],
         limit: int = 15,
+        dense_weight: Optional[float] = None,
+        bm25_weight: Optional[float] = None,
     ) -> List[Dict]:
         """Combine candidate rankings using Reciprocal Rank Fusion (RRF)."""
         rrf_scores: Dict[str, float] = {}
@@ -208,14 +214,20 @@ class HybridSearchEngine:
         # Process dense rankings
         for rank, item in enumerate(dense_results):
             doc_id = item["id"]
-            rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + (1.0 / (self.rrf_k + (rank + 1)))
+            rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + (
+                (dense_weight if dense_weight is not None else getattr(self, "dense_weight", 1.0))
+                / (self.rrf_k + (rank + 1))
+            )
             if doc_id not in doc_store:
                 doc_store[doc_id] = item
 
         # Process sparse rankings
         for rank, item in enumerate(sparse_results):
             doc_id = item["id"]
-            rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + (1.0 / (self.rrf_k + (rank + 1)))
+            rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + (
+                (bm25_weight if bm25_weight is not None else getattr(self, "bm25_weight", 1.0))
+                / (self.rrf_k + (rank + 1))
+            )
             if doc_id not in doc_store:
                 doc_store[doc_id] = item
 
@@ -234,8 +246,8 @@ class HybridSearchEngine:
         self,
         query: str,
         top_k: int = 5,
-        dense_limit: int = 25,
-        sparse_limit: int = 25,
+        dense_limit: Optional[int] = None,
+        sparse_limit: Optional[int] = None,
         enable_rerank: bool = True,
         filter_dict: Optional[Dict] = None,
     ) -> List[Dict]:
@@ -244,6 +256,9 @@ class HybridSearchEngine:
         sparse_candidates: List[Dict] = []
         timings = {}
         search_started = time.perf_counter()
+        candidate_pool = max(top_k * 6, 30)
+        dense_limit = dense_limit or candidate_pool
+        sparse_limit = sparse_limit or candidate_pool
 
         # 1. Dense Vector Retrieval
         try:
@@ -280,7 +295,7 @@ class HybridSearchEngine:
         if sparse_candidates and dense_candidates:
             started = time.perf_counter()
             merged_candidates = self.reciprocal_rank_fusion(
-                dense_candidates, sparse_candidates, limit=max(top_k * 3, 15)
+                dense_candidates, sparse_candidates, limit=max(top_k * 4, 20)
             )
             timings["rrf_ms"] = (time.perf_counter() - started) * 1000
         else:
@@ -289,7 +304,9 @@ class HybridSearchEngine:
         # 4. Cross-Encoder Re-ranking
         if enable_rerank and os.getenv("ENABLE_RERANKER", "true").lower() == "true" and merged_candidates:
             started = time.perf_counter()
-            final_results = self.reranker.rerank(query, merged_candidates, top_k=top_k)
+            final_results = self.reranker.rerank(
+                query, merged_candidates[:max(top_k * 4, 20)], top_k=top_k
+            )
             timings["rerank_ms"] = (time.perf_counter() - started) * 1000
         else:
             final_results = merged_candidates[:top_k]

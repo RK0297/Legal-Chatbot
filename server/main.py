@@ -24,14 +24,12 @@ DATA_DIR = CURRENT_DIR / "data"
 RAW_DATA_DIR = DATA_DIR / "raw"
 VECTOR_DB_DIR = Path(os.getenv("VECTOR_DB_PATH", str(DATA_DIR / "vectordb")))
 BM25_INDEX_DIR = DATA_DIR / "bm25"
-STATIC_DIR = CURRENT_DIR / "static"
 
 # Ensure directories exist
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 RAW_DATA_DIR.mkdir(parents=True, exist_ok=True)
 VECTOR_DB_DIR.mkdir(parents=True, exist_ok=True)
 BM25_INDEX_DIR.mkdir(parents=True, exist_ok=True)
-STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
 from server.db.vector_store import VectorStore
 from server.db.hybrid_search import BM25Index, CrossEncoderReranker, HybridSearchEngine
@@ -82,7 +80,7 @@ async def lifespan(app: FastAPI):
     # 5. Initialize GroqService
     routes.groq_service = GroqService(
         api_key=os.getenv("GROQ_API_KEY", ""),
-        model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
+        model=os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b"),
     )
 
     # 6. Initialize Self-Querying Legal Reformulation Service
@@ -132,7 +130,7 @@ async def lifespan(app: FastAPI):
 
 app_title = os.getenv("APP_TITLE", "कानून (Kanoon) - AI Legal Assistant API")
 app_version = "2.2.0"
-groq_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+groq_model = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
 
 app = FastAPI(
     title=app_title,
@@ -153,22 +151,12 @@ app.add_middleware(
     max_age=3600,
 )
 
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
-
 # Include API Router
 app.include_router(routes.router)
 
-# Mount static asset directory
-if STATIC_DIR.exists():
-    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-
 @app.get("/", tags=["UI"])
 async def serve_ui():
-    """Serve the Kanoon AI Legal Assistant web application."""
-    index_file = STATIC_DIR / "index.html"
-    if index_file.exists():
-        return FileResponse(index_file)
+    """Return backend service information."""
     return {
         "service": app_title,
         "version": app_version,

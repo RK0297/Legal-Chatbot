@@ -271,5 +271,486 @@
     ],
     "category": "Criminal Law",
     "detected_language": "Hindi"
+  },
+  "[\"What legal ingredients must be proved for theft under Indian criminal law?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What legal ingredients must be proved for theft under Indian criminal law?",
+    "reformulated_query": "Elements of theft under IPC Section 378",
+    "keywords": [
+      "Indian Penal Code",
+      "Section 378",
+      "Theft",
+      "Elements"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"How is culpable homicide distinguished from murder?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "How is culpable homicide distinguished from murder?",
+    "reformulated_query": "Difference between IPC Section 299 culpable homicide and Section 300 murder",
+    "keywords": [
+      "Indian Penal Code",
+      "Section 299",
+      "Section 300",
+      "Culpable homicide",
+      "Murder"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What punishment is prescribed for criminal breach of trust?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What punishment is prescribed for criminal breach of trust?",
+    "reformulated_query": "Punishment under IPC Section 406 for criminal breach of trust",
+    "keywords": [
+      "Indian Penal Code",
+      "Section 406",
+      "Criminal breach of trust",
+      "Punishment"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What are the statutory requirements for a valid FIR?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What are the statutory requirements for a valid FIR?",
+    "reformulated_query": "Statutory requirements for a valid FIR under CrPC Section 154",
+    "keywords": [
+      "Criminal Procedure Code",
+      "Section 154",
+      "FIR",
+      "Statutory requirements"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"When can a magistrate order investigation under criminal procedure?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "When can a magistrate order investigation under criminal procedure?",
+    "reformulated_query": "Magistrate power to order investigation under CrPC Section 156(3)",
+    "keywords": [
+      "CrPC",
+      "Section 156(3)",
+      "Magistrate",
+      "Investigation"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What safeguards apply when police arrest a person?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What safeguards apply when police arrest a person?",
+    "reformulated_query": "Police arrest safeguards under CrPC Section 41, 46, 57 and Article 21",
+    "keywords": [
+      "CrPC",
+      "Section 41",
+      "Section 46",
+      "Section 57",
+      "Article 21"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"When may a court grant regular bail?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "When may a court grant regular bail?",
+    "reformulated_query": "CrPC Section 436 regular bail conditions for granting bail",
+    "keywords": [
+      "CrPC",
+      "Section 436",
+      "regular bail",
+      "bail conditions"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What presumptions arise in proceedings under the Negotiable Instruments Act?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What presumptions arise in proceedings under the Negotiable Instruments Act?",
+    "reformulated_query": "Presumptions arising in Negotiable Instruments Act proceedings",
+    "keywords": [
+      "Negotiable Instruments Act",
+      "presumptions",
+      "Section 138",
+      "cheque bounce"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"How can a consumer seek relief for a defective service?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "How can a consumer seek relief for a defective service?",
+    "reformulated_query": "Consumer Protection Act 2019 relief for deficiency in service",
+    "keywords": [
+      "Consumer Protection Act, 2019",
+      "Section 2(1)(g)",
+      "Deficiency in service",
+      "Consumer grievance redressal"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
+  },
+  "[\"Which remedies are available for unfair trade practice?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "Which remedies are available for unfair trade practice?",
+    "reformulated_query": "Remedies under Consumer Protection Act for unfair trade practices",
+    "keywords": [
+      "Consumer Protection Act",
+      "unfair trade practice",
+      "remedies"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"How is maintenance determined in matrimonial proceedings?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "How is maintenance determined in matrimonial proceedings?",
+    "reformulated_query": "Maintenance determination under Hindu Marriage Act Section 24 and CrPC 125",
+    "keywords": [
+      "Hindu Marriage Act",
+      "Section 24",
+      "CrPC",
+      "Section 125",
+      "maintenance"
+    ],
+    "category": "Family Law",
+    "detected_language": "English"
+  },
+  "[\"What factors govern custody and guardianship of a minor?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What factors govern custody and guardianship of a minor?",
+    "reformulated_query": "Factors determining custody and guardianship of minor under Guardians and Wards Act",
+    "keywords": [
+      "Guardians and Wards Act",
+      "Section 2",
+      "best interests of child",
+      "custody determination"
+    ],
+    "category": "Family Law",
+    "detected_language": "English"
+  },
+  "[\"How is divorce granted on the ground of cruelty?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "How is divorce granted on the ground of cruelty?",
+    "reformulated_query": "Divorce on ground of cruelty under Hindu Marriage Act Section 13",
+    "keywords": [
+      "Hindu Marriage Act",
+      "Section 13",
+      "Cruelty",
+      "Divorce"
+    ],
+    "category": "Family Law",
+    "detected_language": "English"
+  },
+  "[\"How are ancestral property rights distributed among heirs?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "How are ancestral property rights distributed among heirs?",
+    "reformulated_query": "Distribution of ancestral property among heirs under Hindu Succession Act",
+    "keywords": [
+      "Hindu Succession Act",
+      "Section 6",
+      "Class I heirs",
+      "Inheritance rights"
+    ],
+    "category": "Family Law",
+    "detected_language": "English"
+  },
+  "[\"What is the legal process for partition of joint property?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What is the legal process for partition of joint property?",
+    "reformulated_query": "Procedure for partition suit under Partition Act 1899 and CPC",
+    "keywords": [
+      "Partition Act 1899",
+      "Section",
+      "Civil Procedure Code",
+      "Partition suit"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
+  },
+  "[\"What remedies exist for unlawful possession of immovable property?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What remedies exist for unlawful possession of immovable property?",
+    "reformulated_query": "Specific Relief Act remedies for unlawful possession of immovable property",
+    "keywords": [
+      "Specific Relief Act",
+      "Section 6",
+      "injunction",
+      "specific performance"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
+  },
+  "[\"What notice is required before an eviction proceeding?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What notice is required before an eviction proceeding?",
+    "reformulated_query": "Required notice period before filing eviction suit under Rent Control Act",
+    "keywords": [
+      "Rent Control Act",
+      "notice period",
+      "eviction suit"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
+  },
+  "[\"What is the remedy for breach of a contract?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What is the remedy for breach of a contract?",
+    "reformulated_query": "Remedy for breach of contract under Indian Contract Act Section 73",
+    "keywords": [
+      "Indian Contract Act",
+      "Section 73",
+      "Damages",
+      "Specific performance"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"What constitutes criminal intimidation?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What constitutes criminal intimidation?",
+    "reformulated_query": "Definition of criminal intimidation under IPC Section 506",
+    "keywords": [
+      "Indian Penal Code",
+      "Section 506",
+      "Criminal Intimidation"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What offences are covered by the Information Technology Act cyber provisions?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What offences are covered by the Information Technology Act cyber provisions?",
+    "reformulated_query": "Offences under Information Technology Act cyber provisions and relevant sections",
+    "keywords": [
+      "Information Technology Act",
+      "Section",
+      "Cyber offences",
+      "IT Act"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What evidence should be preserved in an online cybercrime complaint?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What evidence should be preserved in an online cybercrime complaint?",
+    "reformulated_query": "Preserve evidence under IT Act 2000 sections 65-67 for cybercrime complaint",
+    "keywords": [
+      "Information Technology Act",
+      "Section 65",
+      "Section 66",
+      "Section 67",
+      "Evidence preservation"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What protection is available against domestic violence?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What protection is available against domestic violence?",
+    "reformulated_query": "Protection of Women from Domestic Violence Act 2005 remedies and orders",
+    "keywords": [
+      "Protection of Women from Domestic Violence Act",
+      "Section 12",
+      "Protection orders",
+      "Relief"
+    ],
+    "category": "Family Law",
+    "detected_language": "English"
+  },
+  "[\"How should a workplace sexual harassment complaint be investigated?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "How should a workplace sexual harassment complaint be investigated?",
+    "reformulated_query": "Procedure for investigating workplace sexual harassment under Sexual Harassment Act 2013",
+    "keywords": [
+      "Sexual Harassment of Women at Workplace Act",
+      "Section 4",
+      "Internal Complaints Committee",
+      "Redressal Procedure"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
+  },
+  "[\"What protection does copyright law provide to an original work?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What protection does copyright law provide to an original work?",
+    "reformulated_query": "Copyright Act 1957 protection for original literary and artistic works",
+    "keywords": [
+      "Copyright Act",
+      "Section 13",
+      "Original work",
+      "Protection"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"How can a citizen file and pursue a request under the Right to Information Act?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "How can a citizen file and pursue a request under the Right to Information Act?",
+    "reformulated_query": "How to file and pursue a Right to Information request",
+    "keywords": [
+      "Right to Information Act",
+      "Section 6",
+      "Information request",
+      "Appeal"
+    ],
+    "category": "General",
+    "detected_language": "English"
+  },
+  "[\"What appeal remedies exist against an assessment under income tax law?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What appeal remedies exist against an assessment under income tax law?",
+    "reformulated_query": "Income Tax Act appeal remedies against assessment Section 250 253 264",
+    "keywords": [
+      "Income Tax Act",
+      "Section 250",
+      "Section 253",
+      "Section 264",
+      "Appeal remedies"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"What is the legal effect of a power of attorney?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What is the legal effect of a power of attorney?",
+    "reformulated_query": "Legal effect of Power of Attorney under Indian Contract Act Section 182",
+    "keywords": [
+      "Power of Attorney",
+      "Indian Contract Act",
+      "Section 182",
+      "Legal effect"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
+  },
+  "[\"What are the grounds for a writ petition before a High Court?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What are the grounds for a writ petition before a High Court?",
+    "reformulated_query": "Grounds for filing writ petition under Article 226 High Court",
+    "keywords": [
+      "Constitution of India",
+      "Article 226",
+      "Writ petition",
+      "High Court"
+    ],
+    "category": "Constitutional Law",
+    "detected_language": "English"
+  },
+  "[\"How does limitation affect a civil suit?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "How does limitation affect a civil suit?",
+    "reformulated_query": "Effect of Limitation Act on filing civil suit timelines",
+    "keywords": [
+      "Limitation Act",
+      "Section 5",
+      "civil suit",
+      "presumption of limitation"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
+  },
+  "[\"What relief can be sought for breach of fiduciary duty?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What relief can be sought for breach of fiduciary duty?",
+    "reformulated_query": "relief for breach of fiduciary duty under Indian Contract Act",
+    "keywords": [
+      "Indian Contract Act",
+      "Section 73",
+      "fiduciary duty",
+      "damages"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
+  },
+  "[\"What is the legal process for registering a trademark?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What is the legal process for registering a trademark?",
+    "reformulated_query": "Trademark registration procedure under Trade Marks Act 1999",
+    "keywords": [
+      "Trade Marks Act",
+      "Section 18",
+      "Section 19",
+      "Trademark registration"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"What are the principal provisions governing insolvency proceedings?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What are the principal provisions governing insolvency proceedings?",
+    "reformulated_query": "Principal provisions governing insolvency proceedings under Insolvency and Bankruptcy Code",
+    "keywords": [
+      "Insolvency and Bankruptcy Code",
+      "Section 7",
+      "Section 9",
+      "Section 10"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"What rules govern evidence of electronic records?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What rules govern evidence of electronic records?",
+    "reformulated_query": "Section 65A and 65B Evidence Act rules for electronic records",
+    "keywords": [
+      "Indian Evidence Act",
+      "Section 65A",
+      "Section 65B",
+      "Electronic records"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What constitutional protection is associated with Article 30?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What constitutional protection is associated with Article 30?",
+    "reformulated_query": "Constitutional protection under Article 30 of Indian Constitution",
+    "keywords": [
+      "Constitution of India",
+      "Article 30",
+      "Minority educational rights",
+      "Fundamental right"
+    ],
+    "category": "Constitutional Law",
+    "detected_language": "English"
+  },
+  "[\"How should a force majeure clause be drafted under Indian law?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "How should a force majeure clause be drafted under Indian law?",
+    "reformulated_query": "Drafting force majeure clause under Indian Contract Act 1872",
+    "keywords": [
+      "Indian Contract Act",
+      "Force Majeure",
+      "Clause drafting",
+      "Contract law"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"What legal risks arise from operating a drone delivery service in India?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What legal risks arise from operating a drone delivery service in India?",
+    "reformulated_query": "Legal risks under DGCA Drone Regulations 2021 for delivery services",
+    "keywords": [
+      "DGCA",
+      "Drone Regulations 2021",
+      "Civil Aviation Requirements",
+      "Delivery Service"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"What is substantial tax evasion under Indian law?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What is substantial tax evasion under Indian law?",
+    "reformulated_query": "definition of substantial tax evasion under Income Tax Act 1961",
+    "keywords": [
+      "Income Tax Act",
+      "Section 276",
+      "Section 271",
+      "tax evasion"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "English"
+  },
+  "[\"What payment methods may be used for a statutory payment?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What payment methods may be used for a statutory payment?",
+    "reformulated_query": "Statutory payment methods permissible under Indian law",
+    "keywords": [
+      "Statutory payment",
+      "Payment methods",
+      "Indian law"
+    ],
+    "category": "General",
+    "detected_language": "English"
+  },
+  "[\"What is the legal framework for regulation of mines and mineral development?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "What is the legal framework for regulation of mines and mineral development?",
+    "reformulated_query": "Mines and Minerals (Regulation and Development) Act 1957 legal framework",
+    "keywords": [
+      "Mines and Minerals (Regulation and Development) Act",
+      "1957",
+      "Regulation",
+      "Mineral Development"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "English"
+  },
+  "[\"How does a court officially serve its orders and notices?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "How does a court officially serve its orders and notices?",
+    "reformulated_query": "Procedure for service of court orders and notices under CPC",
+    "keywords": [
+      "Civil Procedure Code",
+      "Section 20",
+      "Section 21",
+      "service of process"
+    ],
+    "category": "Civil Law",
+    "detected_language": "English"
   }
 }

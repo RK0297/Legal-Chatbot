@@ -357,15 +357,16 @@ The five-case `SMOKE_BENCHMARK` is a smoke test, not a quality estimate. The rep
 
 ### 7.2 Retrieval ablation results
 
-Results are retrieval-only measurements from the checked-in 60-query set. Configs A-D use all 60 queries; Config E uses the 20 Hinglish queries and includes self-query reformulation. Latency excludes model loading and, for Config E, excludes the reformulation call.
+Results are retrieval-only measurements from the checked-in 60-query set with duplicate-aware `gold_ids`. Configs A-E use all 60 queries; the separate E Hinglish row reports the 20-query subset. Latency excludes model loading and, for Config E, excludes the reformulation call.
 
 | Configuration | Recall@3 | Recall@5 | Recall@10 | MRR | Mean retrieval latency (ms) |
 |---|---:|---:|---:|---:|---:|
-| Config A: Dense only (n=60) | 0.1167 | 0.1833 | 0.2333 | 0.1034 | 16.06 |
-| Config B: BM25 only (n=60) | 0.3333 | 0.3667 | 0.4500 | 0.2751 | 77.22 |
-| Config C: Hybrid RRF (n=60) | 0.2667 | 0.3167 | 0.4000 | 0.2058 | 90.02 |
-| Config D: Hybrid + Cross-Encoder (n=60) | 0.2500 | 0.3333 | 0.4500 | 0.2217 | 234.18 |
-| Config E: Hybrid + Rerank + Self-Query (Hinglish, n=20) | 0.2000 | 0.2500 | 0.3500 | 0.1363 | 581.46 |
+| Config A: Dense only (n=60) | 0.1667 | 0.2000 | 0.2500 | 0.1423 | 14.29 |
+| Config B: BM25 only (n=60) | 0.3500 | 0.3833 | 0.4833 | 0.3025 | 76.03 |
+| Config C: Hybrid RRF (n=60) | 0.3167 | 0.3500 | 0.4833 | 0.2719 | 89.19 |
+| Config D: Hybrid + Cross-Encoder (n=60) | 0.2833 | 0.3500 | 0.4667 | 0.2611 | 219.31 |
+| Config E: Full Pipeline (n=60) | 0.3000 | 0.3500 | 0.4333 | 0.2514 | 233.24 |
+| Config E Hinglish subset (n=20) | 0.3000 | 0.3000 | 0.4000 | 0.1717 | 372.19 |
 
 ---
 

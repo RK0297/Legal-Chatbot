@@ -4,6 +4,7 @@ import logging
 from typing import List, Dict, Optional, Generator
 import requests
 import time
+import re
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +15,7 @@ class GroqService:
 
     def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None):
         self.api_key = api_key or os.getenv("GROQ_API_KEY", "")
-        self.model = model or os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+        self.model = model or os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
         self._groq_client = None
 
         # Attempt to initialize official groq SDK client if available
@@ -31,6 +32,17 @@ class GroqService:
     def is_configured(self) -> bool:
         """Check if API key is provided."""
         return bool(self.api_key and len(self.api_key.strip()) > 0)
+
+    @staticmethod
+    def _clean_response(text: str) -> str:
+        """Remove hidden reasoning tags before returning model output."""
+        return re.sub(r"<think>.*?</think>", "", text or "", flags=re.DOTALL | re.IGNORECASE).strip()
+
+    def _token_budget(self, requested: int) -> int:
+        """Reserve enough completion tokens for reasoning-capable Groq models."""
+        if self.model.startswith("openai/gpt-oss"):
+            return max(requested, 1024)
+        return requested
 
     def check_health(self) -> bool:
         """Validate API key connectivity with Groq platform."""
@@ -66,7 +78,9 @@ class GroqService:
             Generated response string.
         """
         temp = temperature if temperature is not None else float(os.getenv("LLM_TEMPERATURE", "0.2"))
-        tokens = max_tokens if max_tokens is not None else int(os.getenv("LLM_MAX_TOKENS", "1500"))
+        tokens = self._token_budget(
+            max_tokens if max_tokens is not None else int(os.getenv("LLM_MAX_TOKENS", "1500"))
+        )
 
         if not self.is_configured():
             return (
@@ -86,7 +100,7 @@ class GroqService:
                         temperature=temp,
                         max_tokens=tokens,
                     )
-                    return response.choices[0].message.content.strip()
+                    return self._clean_response(response.choices[0].message.content)
                 except Exception as e:
                     status = getattr(e, "status_code", None)
                     if status == 429 or (status is not None and status >= 500):
@@ -126,7 +140,7 @@ class GroqService:
         try:
             if response.status_code == 200:
                 data = response.json()
-                return data["choices"][0]["message"]["content"].strip()
+                return self._clean_response(data["choices"][0]["message"].get("content", ""))
             else:
                 error_detail = response.text
                 logger.error(f"Groq API HTTP {response.status_code}: {error_detail}")
@@ -155,7 +169,9 @@ class GroqService:
             Token text deltas as received.
         """
         temp = temperature if temperature is not None else float(os.getenv("LLM_TEMPERATURE", "0.2"))
-        tokens = max_tokens if max_tokens is not None else int(os.getenv("LLM_MAX_TOKENS", "1500"))
+        tokens = self._token_budget(
+            max_tokens if max_tokens is not None else int(os.getenv("LLM_MAX_TOKENS", "1500"))
+        )
 
         if not self.is_configured():
             yield (
@@ -181,7 +197,7 @@ class GroqService:
                     for chunk in stream:
                         delta = chunk.choices[0].delta.content if chunk.choices else ""
                         if delta:
-                            yield delta
+                            yield self._clean_response(delta)
                     return
                 except Exception as e:
                     status = getattr(e, "status_code", None)

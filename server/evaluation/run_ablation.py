@@ -12,16 +12,14 @@ from server.services.groq_service import GroqService
 from server.services.self_query_service import SelfQueryService
 
 
-def _metrics(ids, gold):
-    rank = ids.index(gold) + 1 if gold in ids[:10] else None
+def _metrics(ids, gold_ids):
+    rank = next((index + 1 for index, doc_id in enumerate(ids[:10]) if doc_id in gold_ids), None)
     return {
-        "recall@3": float(gold in ids[:3]),
-        "recall@5": float(gold in ids[:5]),
-        "recall@10": float(gold in ids[:10]),
+        "recall@3": float(any(doc_id in gold_ids for doc_id in ids[:3])),
+        "recall@5": float(any(doc_id in gold_ids for doc_id in ids[:5])),
+        "recall@10": float(any(doc_id in gold_ids for doc_id in ids[:10])),
         "mrr": 1 / rank if rank else 0.0,
     }
-
-
 def _search(engine, query, kind, rerank):
     if kind == "dense":
         return engine.vector_store.search(query, n_results=30)["ids"][0]
@@ -59,11 +57,11 @@ def main():
         "B": ("BM25 only", "bm25", False, False),
         "C": ("Hybrid RRF", "hybrid", False, False),
         "D": ("Hybrid + Cross-Encoder", "hybrid", False, True),
-        "E": ("Hybrid + Rerank + Self-Query (Hinglish)", "hybrid", True, True),
+        "E": ("Full Pipeline (all queries)", "hybrid", True, True),
     }
     results = {}
     for name, (label, kind, reformulate, rerank) in configs.items():
-        selected = cases if name != "E" else [case for case in cases if case["lang"] == "Hinglish"]
+        selected = cases
         rows = []
         for case in selected:
             query = case["query"]
@@ -81,10 +79,10 @@ def main():
             rows.append(
                 {
                     "query": query,
-                    "gold_id": case["gold_id"],
+                    "gold_ids": case.get("gold_ids", [case["gold_id"]]),
                     "ids": ids,
                     "latency_ms": elapsed_ms,
-                    **_metrics(ids, case["gold_id"]),
+                    **_metrics(ids, case.get("gold_ids", [case["gold_id"]])),
                 }
             )
         results[name] = {
@@ -97,6 +95,20 @@ def main():
             "mean_latency_ms": statistics.mean(row["latency_ms"] for row in rows),
             "rows": rows,
         }
+        if name == "E":
+            hinglish_rows = [
+                row for row, case in zip(rows, selected) if case["lang"] == "Hinglish"
+            ]
+            results["E_hinglish"] = {
+                "label": "Full Pipeline (Hinglish subset)",
+                "n": len(hinglish_rows),
+                "recall@3": statistics.mean(row["recall@3"] for row in hinglish_rows),
+                "recall@5": statistics.mean(row["recall@5"] for row in hinglish_rows),
+                "recall@10": statistics.mean(row["recall@10"] for row in hinglish_rows),
+                "mrr": statistics.mean(row["mrr"] for row in hinglish_rows),
+                "mean_latency_ms": statistics.mean(row["latency_ms"] for row in hinglish_rows),
+                "rows": hinglish_rows,
+            }
     reformulations_path.write_text(
         json.dumps(reformulations, ensure_ascii=False, indent=2), encoding="utf-8"
     )
