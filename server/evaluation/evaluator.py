@@ -10,7 +10,8 @@ from server.services.rag_service import RAGService
 logger = logging.getLogger(__name__)
 
 # Curated benchmark dataset of representative Indian legal inquiries
-DEFAULT_LEGAL_BENCHMARK = [
+# Five-case smoke test only; this is not a quality benchmark.
+SMOKE_BENCHMARK = [
     {
         "id": "bench_0",
         "question": "What is the difference between a petition and a plaint in Indian law?",
@@ -57,7 +58,7 @@ class RAGEvaluator:
         evaluate_generation: bool = True,
     ) -> Dict:
         """Run complete evaluation over benchmark cases and compute Recall@K, MRR, Precision, Faithfulness, Relevance."""
-        cases = benchmark_cases or DEFAULT_LEGAL_BENCHMARK
+        cases = benchmark_cases or SMOKE_BENCHMARK
         logger.info(f"Running RAG evaluation across {len(cases)} benchmark cases (top_k={top_k})...")
 
         retrieval_records: List[Dict] = []
@@ -74,7 +75,10 @@ class RAGEvaluator:
             all_expected_ids.append(expected)
 
             # Execute RAG query
-            query_res = self.rag_service.query(query=question, top_k=top_k)
+            retrieval_debug = self.rag_service.retrieve_context(question, top_k=top_k)
+            query_res = self.rag_service.query(
+                query=question, top_k=top_k, retrieval_output=retrieval_debug
+            )
             retrieved_sources = query_res.get("sources", [])
             
             # Extract retrieved doc IDs
@@ -84,7 +88,6 @@ class RAGEvaluator:
                 retrieved_ids.append(src.get("title", ""))
 
             # Also check candidate IDs from retrieval
-            retrieval_debug = self.rag_service.retrieve_context(question, top_k=top_k)
             candidate_ids = [c.get("id", "") for c in retrieval_debug.get("candidates", [])]
             all_retrieved_ids.append(candidate_ids)
 

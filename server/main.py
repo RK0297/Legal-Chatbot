@@ -120,7 +120,7 @@ app = FastAPI(
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[x.strip() for x in os.getenv("CORS_ORIGINS", "http://localhost:8000").split(",") if x.strip()],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],

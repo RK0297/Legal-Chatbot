@@ -3,6 +3,7 @@ import json
 import logging
 from typing import List, Dict, Optional, Generator
 import requests
+import time
 
 logger = logging.getLogger(__name__)
 
@@ -74,19 +75,26 @@ class GroqService:
                 "and set 'GROQ_API_KEY' in your server/.env file."
             )
 
+        logger.info("Groq completion using model '%s'", self.model)
         # 1. Use Groq SDK if available
         if self._groq_client:
-            try:
-                response = self._groq_client.chat.completions.create(
-                    model=self.model,
-                    messages=messages,
-                    temperature=temp,
-                    max_tokens=tokens,
-                )
-                return response.choices[0].message.content.strip()
-            except Exception as e:
-                logger.error(f"Groq SDK invocation error: {e}")
-                # Fall through to HTTP attempt if SDK fails
+            for attempt in range(3):
+                try:
+                    response = self._groq_client.chat.completions.create(
+                        model=self.model,
+                        messages=messages,
+                        temperature=temp,
+                        max_tokens=tokens,
+                    )
+                    return response.choices[0].message.content.strip()
+                except Exception as e:
+                    status = getattr(e, "status_code", None)
+                    if status == 429 or (status is not None and status >= 500):
+                        if attempt < 2:
+                            time.sleep(2**attempt)
+                            continue
+                    logger.error(f"Groq SDK invocation error: {e}")
+                    break
 
         # 2. Direct HTTP REST fallback
         headers = {
@@ -100,8 +108,22 @@ class GroqService:
             "max_tokens": tokens,
         }
 
+        for attempt in range(3):
+            try:
+                response = requests.post(self.GROQ_API_URL, json=payload, headers=headers, timeout=60)
+                if response.status_code == 429 or response.status_code >= 500:
+                    if attempt < 2:
+                        time.sleep(2**attempt)
+                        continue
+                break
+            except requests.exceptions.Timeout:
+                logger.error("Groq request timed out after 60 seconds.")
+                return "I apologize, but the response generation timed out. Please try your query again."
+            except Exception as e:
+                logger.error(f"Groq completion error: {e}")
+                return f"An unexpected error occurred during Groq generation: {str(e)}"
+
         try:
-            response = requests.post(self.GROQ_API_URL, json=payload, headers=headers, timeout=60)
             if response.status_code == 200:
                 data = response.json()
                 return data["choices"][0]["message"]["content"].strip()
@@ -112,9 +134,6 @@ class GroqService:
                     f"I encountered an error communicating with the Groq API ({response.status_code}). "
                     f"Please verify your model name '{self.model}' and API key."
                 )
-        except requests.exceptions.Timeout:
-            logger.error("Groq request timed out after 60 seconds.")
-            return "I apologize, but the response generation timed out. Please try your query again."
         except Exception as e:
             logger.error(f"Groq completion error: {e}")
             return f"An unexpected error occurred during Groq generation: {str(e)}"
@@ -146,23 +165,32 @@ class GroqService:
             )
             return
 
+        logger.info("Groq streaming completion using model '%s'", self.model)
+
         # 1. Use Groq SDK streaming if client initialized
         if self._groq_client:
-            try:
-                stream = self._groq_client.chat.completions.create(
-                    model=self.model,
-                    messages=messages,
-                    temperature=temp,
-                    max_tokens=tokens,
-                    stream=True,
-                )
-                for chunk in stream:
-                    delta = chunk.choices[0].delta.content if chunk.choices else ""
-                    if delta:
-                        yield delta
-                return
-            except Exception as e:
-                logger.error(f"Groq SDK streaming failed: {e}. Attempting HTTP streaming fallback.")
+            for attempt in range(3):
+                try:
+                    stream = self._groq_client.chat.completions.create(
+                        model=self.model,
+                        messages=messages,
+                        temperature=temp,
+                        max_tokens=tokens,
+                        stream=True,
+                    )
+                    for chunk in stream:
+                        delta = chunk.choices[0].delta.content if chunk.choices else ""
+                        if delta:
+                            yield delta
+                    return
+                except Exception as e:
+                    status = getattr(e, "status_code", None)
+                    if status == 429 or (status is not None and status >= 500):
+                        if attempt < 2:
+                            time.sleep(2**attempt)
+                            continue
+                    logger.error(f"Groq SDK streaming failed: {e}. Attempting HTTP streaming fallback.")
+                    break
 
         # 2. HTTP SSE streaming fallback
         headers = {
@@ -178,8 +206,22 @@ class GroqService:
             "stream": True,
         }
 
+        for attempt in range(3):
+            try:
+                resp = requests.post(self.GROQ_API_URL, json=payload, headers=headers, stream=True, timeout=60)
+                if resp.status_code == 429 or resp.status_code >= 500:
+                    resp.close()
+                    if attempt < 2:
+                        time.sleep(2**attempt)
+                        continue
+                break
+            except Exception as e:
+                logger.error(f"Groq HTTP stream error: {e}")
+                yield f"\n[Streaming error: {str(e)}]"
+                return
+
         try:
-            with requests.post(self.GROQ_API_URL, json=payload, headers=headers, stream=True, timeout=60) as resp:
+            with resp:
                 if resp.status_code != 200:
                     yield f"Error connecting to Groq API ({resp.status_code}): {resp.text}"
                     return
@@ -202,4 +244,3 @@ class GroqService:
         except Exception as e:
             logger.error(f"Groq HTTP stream error: {e}")
             yield f"\n[Streaming error: {str(e)}]"
-

@@ -154,6 +154,20 @@ class LegalGuardrails:
 
         return True, None
 
+    def assess_retrieval_confidence(self, candidates: List[Dict]) -> Tuple[bool, Optional[str]]:
+        threshold = float(__import__("os").getenv("RERANK_CONFIDENCE_THRESHOLD", "-2.0"))
+        if not candidates:
+            return False, "No matching precedent was found in the indexed corpus."
+        score = candidates[0].get("rerank_score")
+        if score is None:
+            return False, "No calibrated reranker score was available for the retrieved precedent."
+        if float(score) < threshold:
+            return False, (
+                f"No matching precedent met the confidence threshold "
+                f"({float(score):.3f} < {threshold:.3f})."
+            )
+        return True, None
+
     def attach_disclaimer(self, response_text: str) -> str:
         """Ensure standardized Bar Council disclaimer is appended to the response."""
         if "Statutory Legal Disclaimer" in response_text or "Advocates Act, 1961" in response_text:

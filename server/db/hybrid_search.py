@@ -1,12 +1,13 @@
 """Hybrid Search Engine combining Dense Vector Retrieval, Sparse BM25, and Cross-Encoder Re-ranking."""
 from typing import List, Dict, Optional, Tuple
 import re
-import pickle
+import json
 import logging
 from pathlib import Path
 from rank_bm25 import BM25Okapi
 
 import os
+import time
 from server.db.vector_store import VectorStore
 
 SERVER_DIR = Path(__file__).resolve().parent.parent
@@ -30,6 +31,7 @@ class BM25Index:
         self.corpus_ids: List[str] = []
         self.corpus_docs: List[str] = []
         self.corpus_metas: List[Dict] = []
+        self.tokenized_corpus: List[List[str]] = []
         self.load_if_exists()
 
     def build_index(self, records: List[Dict]):
@@ -39,6 +41,7 @@ class BM25Index:
         self.corpus_ids = []
         self.corpus_docs = []
         self.corpus_metas = []
+        self.tokenized_corpus = []
 
         for item in records:
             doc_id = str(item.get("id") or item.get("chunk_id"))
@@ -50,6 +53,7 @@ class BM25Index:
                 tokens = ["empty"]
 
             tokenized_corpus.append(tokens)
+            self.tokenized_corpus.append(tokens)
             self.corpus_ids.append(doc_id)
             self.corpus_docs.append(content)
             self.corpus_metas.append(meta)
@@ -72,13 +76,10 @@ class BM25Index:
             self.corpus_ids.append(doc_id)
             self.corpus_docs.append(content)
             self.corpus_metas.append(meta)
+            tokens = tokenize_legal_text(content)
+            self.tokenized_corpus.append(tokens if tokens else ["empty"])
 
-        tokenized_corpus = []
-        for doc in self.corpus_docs:
-            tokens = tokenize_legal_text(doc)
-            tokenized_corpus.append(tokens if tokens else ["empty"])
-
-        self.bm25 = BM25Okapi(tokenized_corpus)
+        self.bm25 = BM25Okapi(self.tokenized_corpus)
         self.save()
         logger.info(f"BM25 index successfully updated. Total records: {len(self.corpus_ids)}")
 
@@ -111,27 +112,30 @@ class BM25Index:
         """Persist BM25 index to disk."""
         try:
             self.persist_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(self.persist_path, "wb") as f:
-                pickle.dump({
-                    "bm25": self.bm25,
+            with open(self.persist_path.with_suffix(".json"), "w", encoding="utf-8") as f:
+                json.dump({
                     "ids": self.corpus_ids,
                     "docs": self.corpus_docs,
                     "metas": self.corpus_metas,
-                }, f)
-            logger.info(f"BM25 index saved to {self.persist_path}")
+                }, f, ensure_ascii=False)
+            logger.info(f"BM25 index saved to {self.persist_path.with_suffix('.json')}")
         except Exception as e:
             logger.warning(f"Failed to persist BM25 index: {e}")
 
     def load_if_exists(self) -> bool:
         """Load persisted BM25 index from disk if present."""
-        if self.persist_path.exists():
+        json_path = self.persist_path.with_suffix(".json")
+        if json_path.exists():
             try:
-                with open(self.persist_path, "rb") as f:
-                    data = pickle.load(f)
-                    self.bm25 = data["bm25"]
+                with open(json_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
                     self.corpus_ids = data["ids"]
                     self.corpus_docs = data["docs"]
                     self.corpus_metas = data["metas"]
+                self.tokenized_corpus = [
+                    tokenize_legal_text(doc) or ["empty"] for doc in self.corpus_docs
+                ]
+                self.bm25 = BM25Okapi(self.tokenized_corpus)
                 logger.info(f"Loaded existing BM25 index ({len(self.corpus_ids)} records) from {self.persist_path}")
                 return True
             except Exception as e:
@@ -189,6 +193,7 @@ class HybridSearchEngine:
         self.bm25_index = bm25_index or BM25Index()
         self.reranker = reranker or CrossEncoderReranker()
         self.rrf_k = rrf_k or int(os.getenv("RRF_K", "60"))
+        self.last_timings = {}
 
     def reciprocal_rank_fusion(
         self,
@@ -237,10 +242,14 @@ class HybridSearchEngine:
         """Execute complete Multi-Stage Hybrid Search."""
         dense_candidates: List[Dict] = []
         sparse_candidates: List[Dict] = []
+        timings = {}
+        search_started = time.perf_counter()
 
         # 1. Dense Vector Retrieval
         try:
+            started = time.perf_counter()
             dense_res = self.vector_store.search(query, n_results=dense_limit, filter_dict=filter_dict)
+            timings["dense_ms"] = (time.perf_counter() - started) * 1000
             docs = dense_res.get("documents", [[]])[0]
             metas = dense_res.get("metadatas", [[]])[0]
             dists = dense_res.get("distances", [[]])[0] if "distances" in dense_res else [1.0] * len(docs)
@@ -261,22 +270,30 @@ class HybridSearchEngine:
         # 2. Sparse BM25 Retrieval
         if os.getenv("ENABLE_BM25", "true").lower() == "true":
             try:
+                started = time.perf_counter()
                 sparse_candidates = self.bm25_index.search(query, top_k=sparse_limit)
+                timings["bm25_ms"] = (time.perf_counter() - started) * 1000
             except Exception as e:
                 logger.error(f"BM25 search failed: {e}")
 
         # 3. Reciprocal Rank Fusion
         if sparse_candidates and dense_candidates:
+            started = time.perf_counter()
             merged_candidates = self.reciprocal_rank_fusion(
                 dense_candidates, sparse_candidates, limit=max(top_k * 3, 15)
             )
+            timings["rrf_ms"] = (time.perf_counter() - started) * 1000
         else:
             merged_candidates = dense_candidates or sparse_candidates
 
         # 4. Cross-Encoder Re-ranking
         if enable_rerank and os.getenv("ENABLE_RERANKER", "true").lower() == "true" and merged_candidates:
+            started = time.perf_counter()
             final_results = self.reranker.rerank(query, merged_candidates, top_k=top_k)
+            timings["rerank_ms"] = (time.perf_counter() - started) * 1000
         else:
             final_results = merged_candidates[:top_k]
 
+        timings["retrieval_total_ms"] = (time.perf_counter() - search_started) * 1000
+        self.last_timings = timings
         return final_results

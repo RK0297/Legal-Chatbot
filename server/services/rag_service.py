@@ -1,6 +1,7 @@
 import os
 import uuid
 import logging
+import time
 from typing import Dict, List, Optional, Generator
 from datetime import datetime
 
@@ -44,16 +45,19 @@ class RAGService:
     ) -> Dict:
         """Execute Self-Querying followed by Multi-Stage Hybrid Retrieval."""
         # 1. Self-Query Legal Reformulation
+        started = time.perf_counter()
         sq_result = self.self_query.reformulate_and_extract(query)
+        self.last_self_query_ms = (time.perf_counter() - started) * 1000
         search_query = sq_result["reformulated_query"]
-        category_filter = {"category": sq_result["category"]} if sq_result.get("category") else None
+        if sq_result.get("category"):
+            logger.info("Self-query category retained for observability: %s", sq_result["category"])
 
         # 2. Multi-Stage Hybrid Search (Dense + BM25 + RRF + Cross-Encoder)
         candidates = self.hybrid_search.search(
             query=search_query,
             top_k=top_k,
             enable_rerank=enable_rerank,
-            filter_dict=category_filter,
+            filter_dict=None,
         )
 
         return {
@@ -127,14 +131,7 @@ class RAGService:
                     response = meta.get("response", "")
                     content = item.get("content", "")
 
-                    if instruction and response:
-                        system_prompt += (
-                            f"\n[Reference {i}] (ID: {doc_id}):\n"
-                            f"Legal Query: {instruction}\n"
-                            f"Statutory Answer: {response}\n"
-                        )
-                    else:
-                        system_prompt += f"\n[Reference {i}] (ID: {doc_id}):\n{content}\n"
+                    system_prompt += f"\n[Reference {i}] (ID: {doc_id}):\n{content[:2000]}\n"
 
                 system_prompt += "\n--- END OF CONTEXT ---\n"
         else:
@@ -190,24 +187,32 @@ class RAGService:
         conversation_id: Optional[str] = None,
         enable_rerank: bool = True,
         document_id: Optional[str] = None,
+        retrieval_output: Optional[Dict] = None,
     ) -> Dict:
         """Execute full Advanced Hybrid RAG query cycle with Groq Llama-70B."""
         if not conversation_id:
             conversation_id = str(uuid.uuid4())
+        request_started = time.perf_counter()
 
         # Step 0: Check for user-attached document
         attached_doc = self.get_attached_document(document_id) if document_id else None
 
         # Step 1: Self-Query & Multi-Stage Hybrid Retrieval
-        retrieval_output = self.retrieve_context(query, top_k=top_k, enable_rerank=enable_rerank)
+        if retrieval_output is None:
+            self_query_started = time.perf_counter()
+            retrieval_output = self.retrieve_context(query, top_k=top_k, enable_rerank=enable_rerank)
+            self_query_ms = getattr(self, "last_self_query_ms", (time.perf_counter() - self_query_started) * 1000)
+        else:
+            self_query_ms = 0.0
         candidates = retrieval_output["candidates"]
         detected_lang = retrieval_output.get("detected_language", "English")
+        confident, confidence_message = self.guardrails.assess_retrieval_confidence(candidates)
 
         # Step 2: Emergency Helpline Detection
         emergency_alert = self.guardrails.detect_emergency(query)
 
         # Step 3: Relevance Assessment & Mode Selection
-        use_rag = False
+        use_rag = confident
         avg_score = 0.0
 
         if candidates:
@@ -221,12 +226,12 @@ class RAGService:
                     scores.append(0.5)
 
             avg_score = sum(scores) / len(scores) if scores else 0.0
-            use_rag = len(candidates) > 0
+            use_rag = confident
 
         if attached_doc:
             use_rag = True
 
-        mode = "advanced_rag" if use_rag else "llm"
+        mode = "advanced_rag" if use_rag else "low_confidence"
         logger.info(f"Query Mode: {mode.upper()} [{detected_lang}] (Attached: {bool(attached_doc)}, Retrieved: {len(candidates)} items, Avg Score: {avg_score:.3f})")
 
         # Step 4: Prompt Construction
@@ -251,6 +256,8 @@ class RAGService:
             temperature=float(os.getenv("LLM_TEMPERATURE", "0.2")),
             max_tokens=int(os.getenv("LLM_MAX_TOKENS", "1500")),
         )
+        if not confident:
+            response_text = f"⚠️ {confidence_message}\n\n{response_text}"
 
         # Step 6: Guardrails Enforcement (Emergency banner + Statutory disclaimer)
         if emergency_alert:
@@ -258,6 +265,13 @@ class RAGService:
             response_text = emergency_banner + response_text
 
         response_text = self.guardrails.attach_disclaimer(response_text)
+        timings = {
+            "self_query_ms": self_query_ms,
+            **getattr(self.hybrid_search, "last_timings", {}),
+            "llm_ttft_ms": 0.0,
+            "total_ms": (time.perf_counter() - request_started) * 1000,
+        }
+        logger.info("RAG timings: %s", timings)
 
         # Step 7: Update Session History
         self.update_conversation_history(conversation_id, query, response_text)
@@ -300,6 +314,7 @@ class RAGService:
             "statutory_disclaimer": BAR_COUNCIL_DISCLAIMER.strip(),
             "detected_language": detected_lang,
             "timestamp": datetime.now().isoformat(),
+            "timings": timings,
         }
 
     def query_stream(
@@ -320,20 +335,26 @@ class RAGService:
         """
         if not conversation_id:
             conversation_id = str(uuid.uuid4())
+        request_started = time.perf_counter()
 
         # Step 0: Check for user-attached document
         attached_doc = self.get_attached_document(document_id) if document_id else None
 
         # Step 1: Self-Query & Multi-Stage Hybrid Retrieval
         retrieval_output = self.retrieve_context(query, top_k=top_k, enable_rerank=enable_rerank)
+        retrieval_timings = {
+            "self_query_ms": getattr(self, "last_self_query_ms", 0.0),
+            **getattr(self.hybrid_search, "last_timings", {}),
+        }
         candidates = retrieval_output["candidates"]
         detected_lang = retrieval_output.get("detected_language", "English")
+        confident, confidence_message = self.guardrails.assess_retrieval_confidence(candidates)
 
         # Step 2: Emergency Detection
         emergency_alert = self.guardrails.detect_emergency(query)
 
         # Step 3: Relevance Assessment & Mode Selection
-        use_rag = False
+        use_rag = confident
         avg_score = 0.0
 
         if candidates:
@@ -346,12 +367,12 @@ class RAGService:
                 else:
                     scores.append(0.5)
             avg_score = sum(scores) / len(scores) if scores else 0.0
-            use_rag = len(candidates) > 0
+            use_rag = confident
 
         if attached_doc:
             use_rag = True
 
-        mode = "advanced_rag" if use_rag else "llm"
+        mode = "advanced_rag" if use_rag else "low_confidence"
         logger.info(f"Stream Query Mode: {mode.upper()} [{detected_lang}] (Attached: {bool(attached_doc)}, Retrieved: {len(candidates)} items, Avg Score: {avg_score:.3f})")
 
         # Step 4: Format Sources
@@ -390,6 +411,7 @@ class RAGService:
             "search_query": retrieval_output.get("search_query", query),
             "similarity_score": avg_score,
             "emergency_alert": emergency_alert,
+            "confidence_message": confidence_message,
             "detected_language": detected_lang,
             "attached_document": {"title": attached_doc["title"], "doc_type": attached_doc["doc_type"]} if attached_doc else None,
             "timestamp": datetime.now().isoformat(),
@@ -411,6 +433,12 @@ class RAGService:
 
         # Step 6: Stream tokens (Emergency Banner -> LLM tokens -> Disclaimer)
         full_tokens = []
+        first_token_at = None
+
+        if not confident:
+            warning = f"⚠️ {confidence_message}\n\n"
+            full_tokens.append(warning)
+            yield {"type": "token", "delta": warning}
 
         if emergency_alert:
             banner = self.guardrails.format_emergency_banner(emergency_alert)
@@ -425,6 +453,8 @@ class RAGService:
             temperature=float(os.getenv("LLM_TEMPERATURE", "0.2")),
             max_tokens=int(os.getenv("LLM_MAX_TOKENS", "1500")),
         ):
+            if first_token_at is None:
+                first_token_at = time.perf_counter()
             full_tokens.append(token)
             yield {
                 "type": "token",
@@ -448,6 +478,9 @@ class RAGService:
             "type": "done",
             "conversation_id": conversation_id,
             "timestamp": datetime.now().isoformat(),
+            "timings": {
+                **retrieval_timings,
+                "llm_ttft_ms": ((first_token_at - request_started) * 1000 if first_token_at else 0.0),
+                "total_ms": (time.perf_counter() - request_started) * 1000,
+            },
         }
-
-

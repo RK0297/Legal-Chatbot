@@ -54,7 +54,10 @@ class VectorStore:
             logger.info(f"Creating collection '{self.collection_name}'.")
             return self.client.create_collection(
                 name=self.collection_name,
-                metadata={"description": "Indian Law Q&A Dataset - Instruction-Response pairs"},
+                metadata={
+                    "description": "Indian Law Q&A Dataset - Instruction-Response pairs",
+                    "hnsw:space": "cosine",
+                },
             )
 
     def generate_embeddings(self, texts: List[str]) -> List[List[float]]:
@@ -63,6 +66,7 @@ class VectorStore:
             texts,
             show_progress_bar=False,
             convert_to_numpy=True,
+            normalize_embeddings=True,
         )
         return embeddings.tolist()
 
@@ -163,7 +167,9 @@ class VectorStore:
 
     def search(self, query: str, n_results: int = 5, filter_dict: Optional[Dict] = None) -> Dict:
         """Execute cosine similarity query against collection."""
-        query_embedding = self.embedding_model.encode([query])[0].tolist()
+        query_embedding = self.embedding_model.encode(
+            [query], normalize_embeddings=True
+        )[0].tolist()
 
         search_params = {
             "query_embeddings": [query_embedding],

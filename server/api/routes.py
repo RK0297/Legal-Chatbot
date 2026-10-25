@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Query, Depends, File, UploadFile, Form
+from fastapi import APIRouter, HTTPException, Query, Depends, File, UploadFile, Form, Header
 from fastapi.responses import StreamingResponse
 from datetime import datetime
 import json
@@ -6,6 +6,7 @@ import uuid
 import os
 import logging
 from typing import Optional
+from pathlib import Path
 from server.api.schemas import (
     ChatRequest,
     ChatResponse,
@@ -57,6 +58,13 @@ def get_evaluator() -> RAGEvaluator:
     if not evaluator:
         raise HTTPException(status_code=503, detail="RAG evaluator is not initialized")
     return evaluator
+
+def require_admin_key(x_api_key: Optional[str] = Header(None)) -> None:
+    expected = os.getenv("ADMIN_API_KEY", "").strip()
+    if not expected:
+        raise HTTPException(status_code=503, detail="ADMIN_API_KEY is not configured")
+    if x_api_key != expected:
+        raise HTTPException(status_code=403, detail="Invalid admin API key")
 
 @router.get("/health", response_model=HealthResponse, tags=["Health"])
 async def health_check():
@@ -200,6 +208,7 @@ async def build_database(
     req: BuildRequest,
     vdb: VectorStore = Depends(get_vector_store),
     hybrid: HybridSearchEngine = Depends(get_hybrid_search),
+    _: None = Depends(require_admin_key),
 ):
     """Batch-index legal dataset into ChromaDB and build BM25 sparse index."""
     try:
@@ -250,6 +259,7 @@ async def build_database(
 async def run_evaluation(
     req: EvaluateRequest = EvaluateRequest(),
     eval_service: RAGEvaluator = Depends(get_evaluator),
+    _: None = Depends(require_admin_key),
 ):
     """Execute automated benchmark evaluation measuring Recall@K, MRR, Precision, Faithfulness, and Answer Relevance."""
     try:
@@ -273,7 +283,11 @@ async def upload_document(
     """Dynamically parse, chunk, and index legal brief, FIR, contract, or petition (PDF/TXT/MD)."""
     try:
         filename = file.filename or "uploaded_document.txt"
+        if Path(filename).suffix.lower() not in {".pdf", ".txt", ".md"}:
+            raise HTTPException(status_code=400, detail="Only .pdf, .txt, and .md files are allowed.")
         file_bytes = await file.read()
+        if len(file_bytes) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Uploaded file exceeds the 10 MB limit.")
         if not file_bytes:
             raise HTTPException(status_code=400, detail="Uploaded file is empty.")
 
@@ -322,4 +336,3 @@ async def upload_document(
     except Exception as e:
         logger.error(f"Document upload and indexing failed for {file.filename}: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to process and index document: {str(e)}")
-

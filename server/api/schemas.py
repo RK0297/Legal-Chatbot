@@ -27,6 +27,7 @@ class ChatResponse(BaseModel):
     emergency_alert: Optional[Dict] = None
     statutory_disclaimer: Optional[str] = None
     timestamp: str
+    timings: Optional[Dict[str, float]] = None
 
 class HealthResponse(BaseModel):
     status: str
@@ -104,4 +105,3 @@ class DocumentUploadResponse(BaseModel):
     total_in_vector_db: int
     total_in_bm25: int
     timestamp: str
-
