@@ -230,6 +230,8 @@ class RAGService:
 
         if attached_doc:
             use_rag = True
+            confident = True
+            confidence_message = None
 
         mode = "advanced_rag" if use_rag else "low_confidence"
         logger.info(f"Query Mode: {mode.upper()} [{detected_lang}] (Attached: {bool(attached_doc)}, Retrieved: {len(candidates)} items, Avg Score: {avg_score:.3f})")
@@ -371,6 +373,8 @@ class RAGService:
 
         if attached_doc:
             use_rag = True
+            confident = True
+            confidence_message = None
 
         mode = "advanced_rag" if use_rag else "low_confidence"
         logger.info(f"Stream Query Mode: {mode.upper()} [{detected_lang}] (Attached: {bool(attached_doc)}, Retrieved: {len(candidates)} items, Avg Score: {avg_score:.3f})")
