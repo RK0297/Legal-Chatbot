@@ -27,19 +27,20 @@ LEGAL_SYSTEM_TEMPLATE = (
 
 
 def build_context_block(candidates: List[Document]) -> str:
-    """Builds numbered legal reference text from retrieved LangChain documents."""
-    blocks = []
+    """Build numbered legal references from retrieved LangChain documents."""
+    references = []
     for index, candidate in enumerate(candidates, 1):
-        document_id = candidate.metadata.get("id", str(index))
-        blocks.append(
+        metadata = candidate.metadata
+        document_id = metadata.get("id", str(index))
+        references.append(
             f"\n[Reference {index}] (ID: {document_id}):\n"
             f"{candidate.page_content[:2000]}\n"
         )
-    return "".join(blocks)
+    return "".join(references)
 
 
 def build_language_directive(detected_language: str) -> str:
-    """Builds the existing Hindi, Hinglish, or neutral language instruction."""
+    """Build the response-language instruction used by Kanoon."""
     if detected_language == "Hindi":
         return (
             "\n--- LANGUAGE DIRECTIVE (HINDI) ---\n"
