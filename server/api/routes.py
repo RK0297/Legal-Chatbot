@@ -85,7 +85,7 @@ async def health_check():
             vector_database_status=vdb_status,
             vector_database_count=count,
             groq_status=groq_status,
-            groq_model=groq_service.model if groq_service else os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
+            groq_model=groq_service.model if groq_service else os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
             hybrid_search_enabled=os.getenv("ENABLE_BM25", "true").lower() == "true" and os.getenv("ENABLE_RERANKER", "true").lower() == "true",
             bm25_count=bm25_count,
             timestamp=datetime.now().isoformat(),

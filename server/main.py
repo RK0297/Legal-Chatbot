@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 import logging
 import os
 import sys
+import sqlite3
 from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI
@@ -81,7 +82,7 @@ async def lifespan(app: FastAPI):
     # 5. Initialize GroqService
     routes.groq_service = GroqService(
         api_key=os.getenv("GROQ_API_KEY", ""),
-        model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
+        model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
     )
 
     # 6. Initialize Self-Querying Legal Reformulation Service
@@ -102,13 +103,16 @@ async def lifespan(app: FastAPI):
     )
 
     try:
-        from langgraph.checkpoint.sqlite import SQLiteSaver
+        from langgraph.checkpoint.sqlite import SqliteSaver
         LANGGRAPH_DB = Path(os.getenv("LANGGRAPH_DB", "server/data/langgraph.sqlite"))
         LANGGRAPH_DB.parent.mkdir(parents=True, exist_ok=True)
-        checkpointer = SQLiteSaver.from_conn_string(str(LANGGRAPH_DB))
+        checkpoint_conn = sqlite3.connect(str(LANGGRAPH_DB), check_same_thread=False)
+        checkpointer = SqliteSaver(checkpoint_conn)
+        checkpointer.setup()
+        app.state.langgraph_checkpoint_conn = checkpoint_conn
     except ImportError:
         from langgraph.checkpoint.memory import MemorySaver
-        logger.warning("SQLiteSaver is unavailable in installed LangGraph; using in-memory checkpointing.")
+        logger.warning("SqliteSaver is unavailable in installed LangGraph; using in-memory checkpointing.")
         checkpointer = MemorySaver()
     app.state.legal_graph = build_legal_graph(
         routes.hybrid_search,
@@ -121,11 +125,14 @@ async def lifespan(app: FastAPI):
     
     logger.info("All Advanced RAG components, Hybrid Search, and Evaluator successfully initialized.")
     yield
+    checkpoint_conn = getattr(app.state, "langgraph_checkpoint_conn", None)
+    if checkpoint_conn is not None:
+        checkpoint_conn.close()
     logger.info("Shutting down Kanoon API server...")
 
 app_title = os.getenv("APP_TITLE", "कानून (Kanoon) - AI Legal Assistant API")
 app_version = "2.2.0"
-groq_model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+groq_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 app = FastAPI(
     title=app_title,

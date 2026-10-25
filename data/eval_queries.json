@@ -1,0 +1,482 @@
+[
+  {
+    "id": "qa_45",
+    "lang": "Hinglish",
+    "query": "FIR darj nahi ho rahi, police ko kya karna chahiye?",
+    "gold_id": "qa_45",
+    "source_instruction": "What is First Information Report (FIR)?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_55",
+    "lang": "Hinglish",
+    "query": "non-bailable offence mein bail kaise milegi?",
+    "gold_id": "qa_55",
+    "source_instruction": "How are court orders and notices communicated?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_19",
+    "lang": "Hinglish",
+    "query": "divorce ke baad alimony ya maintenance ka rule kya hai?",
+    "gold_id": "qa_19",
+    "source_instruction": "What are the common interim reliefs granted?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_53",
+    "lang": "Hinglish",
+    "query": "tenant ghar khali nahi kar raha, malik kya kare?",
+    "gold_id": "qa_53",
+    "source_instruction": "What are some examples of court orders?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11029",
+    "lang": "Hinglish",
+    "query": "online fraud ke baad IT Act mein complaint kaise karein?",
+    "gold_id": "qa_11029",
+    "source_instruction": "How does the IT Act 2000 address the issue of cyber fraud?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11896",
+    "lang": "Hinglish",
+    "query": "defective product ke liye consumer complaint kaise file karein?",
+    "gold_id": "qa_11896",
+    "source_instruction": "Can you summarize the implications of the Consumer Protection Act, 2019?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_9339",
+    "lang": "Hinglish",
+    "query": "baap ki property mein beti ka inheritance right kya hai?",
+    "gold_id": "qa_9339",
+    "source_instruction": "How is inheritance of property handled according to this paragraph?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_1438",
+    "lang": "Hinglish",
+    "query": "zameen ka partition family mein kaise hota hai?",
+    "gold_id": "qa_1438",
+    "source_instruction": "Are there any cases in which the value of immovable property received by an individual or HUF without consideration (i.e. by way of gift) is not charged to tax?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11217",
+    "lang": "Hinglish",
+    "query": "domestic violence mein protection order kaise milega?",
+    "gold_id": "qa_11217",
+    "source_instruction": "What is the name of the women's harassment Act?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_54",
+    "lang": "Hinglish",
+    "query": "police arrest kare to mere rights kya hain?",
+    "gold_id": "qa_54",
+    "source_instruction": "What happens if someone disobeys a court order?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_12024",
+    "lang": "Hinglish",
+    "query": "anticipatory bail kab mil sakti hai?",
+    "gold_id": "qa_12024",
+    "source_instruction": "How would you draft an anticipatory bail application under Section 438 of the Code of Criminal Procedure, 1973?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_115",
+    "lang": "Hinglish",
+    "query": "defamation ke liye civil remedy kya hai?",
+    "gold_id": "qa_115",
+    "source_instruction": "Article 18 of Indian Constitution",
+    "reviewed": false
+  },
+  {
+    "id": "qa_56",
+    "lang": "Hinglish",
+    "query": "minor bachche ki custody ka decision kaise hota hai?",
+    "gold_id": "qa_56",
+    "source_instruction": "What is a bail application?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11989",
+    "lang": "Hinglish",
+    "query": "property sale agreement tootne par kya remedy hai?",
+    "gold_id": "qa_11989",
+    "source_instruction": "Can you analyze this clause of a sale agreement under the Sale of Goods Act, 1930: 'The Seller guarantees that the goods are free from any charge or encumbrance in favor of any third party.'?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_1324",
+    "lang": "Hinglish",
+    "query": "copyright infringe hone par legal action kya hai?",
+    "gold_id": "qa_1324",
+    "source_instruction": "What are the payments covered under the TDS mechanism and the rates for deduction of tax at source?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11073",
+    "lang": "Hinglish",
+    "query": "workplace sexual harassment ki complaint kahan karein?",
+    "gold_id": "qa_11073",
+    "source_instruction": "How does the IT Act 2000 address the issue of online sexual harassment against women?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_698",
+    "lang": "Hinglish",
+    "query": "right to information ke under application kaise den?",
+    "gold_id": "qa_698",
+    "source_instruction": "What are the provisions with respect to the non-disclosure of information regarding the taxpayer/assessee?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_136",
+    "lang": "Hinglish",
+    "query": "GST notice ke against appeal kaise file karein?",
+    "gold_id": "qa_136",
+    "source_instruction": "Article 37 of Indian Constitution",
+    "reviewed": false
+  },
+  {
+    "id": "qa_9848",
+    "lang": "English",
+    "query": "What legal ingredients must be proved for theft under Indian criminal law?",
+    "gold_id": "qa_9848",
+    "source_instruction": "What does piracies and crimes committed on the high seas or in the air refer to under Article 21?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11622",
+    "lang": "English",
+    "query": "How is culpable homicide distinguished from murder?",
+    "gold_id": "qa_11622",
+    "source_instruction": "Chapter Number 16 under Offences Affecting the Human Body",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11231",
+    "lang": "English",
+    "query": "What punishment is prescribed for criminal breach of trust?",
+    "gold_id": "qa_11231",
+    "source_instruction": "If a woman is harassed for dowry involving demands for property, what legal measures can she pursue?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_46",
+    "lang": "English",
+    "query": "What are the statutory requirements for a valid FIR?",
+    "gold_id": "qa_46",
+    "source_instruction": "Give information on FIR.",
+    "reviewed": false
+  },
+  {
+    "id": "qa_50",
+    "lang": "English",
+    "query": "When can a magistrate order investigation under criminal procedure?",
+    "gold_id": "qa_50",
+    "source_instruction": "What are the reports or statements which do not amount to be an FIR?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_57",
+    "lang": "English",
+    "query": "What safeguards apply when police arrest a person?",
+    "gold_id": "qa_57",
+    "source_instruction": "Who can file for bail?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_58",
+    "lang": "English",
+    "query": "When may a court grant regular bail?",
+    "gold_id": "qa_58",
+    "source_instruction": "What factors does the court consider for bail?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_12009",
+    "lang": "English",
+    "query": "What presumptions arise in proceedings under the Negotiable Instruments Act?",
+    "gold_id": "qa_12009",
+    "source_instruction": "Can you provide a succinct comparison of 'Cheque Bouncing' provisions in the Indian Negotiable Instruments Act, 1881 and United States law?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11946",
+    "lang": "English",
+    "query": "How can a consumer seek relief for a defective service?",
+    "gold_id": "qa_11946",
+    "source_instruction": "Can you summarize the implications of the Consumer Protection Act, 2019?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11984",
+    "lang": "English",
+    "query": "Which remedies are available for unfair trade practice?",
+    "gold_id": "qa_11984",
+    "source_instruction": "Can you interpret the potential implications of the Consumer Protection Act, 2019 on businesses in India?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_123",
+    "lang": "English",
+    "query": "How is maintenance determined in matrimonial proceedings?",
+    "gold_id": "qa_123",
+    "source_instruction": "Article 26 of Indian Constitution",
+    "reviewed": false
+  },
+  {
+    "id": "qa_118",
+    "lang": "English",
+    "query": "What factors govern custody and guardianship of a minor?",
+    "gold_id": "qa_118",
+    "source_instruction": "Article 21 of Indian Constitution",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11230",
+    "lang": "English",
+    "query": "How is divorce granted on the ground of cruelty?",
+    "gold_id": "qa_11230",
+    "source_instruction": "If a woman decides to separate from her husband due to dowry harassment, what legal steps can she take?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11923",
+    "lang": "English",
+    "query": "How are ancestral property rights distributed among heirs?",
+    "gold_id": "qa_11923",
+    "source_instruction": "Can you summarize the main provisions of the Hindu Succession Act, 1956?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_1443",
+    "lang": "English",
+    "query": "What is the legal process for partition of joint property?",
+    "gold_id": "qa_1443",
+    "source_instruction": "Are there any cases in which immovable property received by an individual or HUF for less than its stamp duty value is not charged to tax?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_25",
+    "lang": "English",
+    "query": "What remedies exist for unlawful possession of immovable property?",
+    "gold_id": "qa_25",
+    "source_instruction": "What is a Power of Attorney (POA) in Indian law?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_10181",
+    "lang": "English",
+    "query": "What notice is required before an eviction proceeding?",
+    "gold_id": "qa_10181",
+    "source_instruction": "What were the main changes made by The Orissa Land Reforms Act, 1960?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11820",
+    "lang": "English",
+    "query": "What is the remedy for breach of a contract?",
+    "gold_id": "qa_11820",
+    "source_instruction": "What happened to Section 490?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11206",
+    "lang": "English",
+    "query": "What constitutes criminal intimidation?",
+    "gold_id": "qa_11206",
+    "source_instruction": "If you want to know more about stalking?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11020",
+    "lang": "English",
+    "query": "What offences are covered by the Information Technology Act cyber provisions?",
+    "gold_id": "qa_11020",
+    "source_instruction": "What are the penalties for hacking under the IT Act 2000?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11038",
+    "lang": "English",
+    "query": "What evidence should be preserved in an online cybercrime complaint?",
+    "gold_id": "qa_11038",
+    "source_instruction": "Can sharing intimate images without consent be considered a cyber crime under the IT Act 2000?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11229",
+    "lang": "English",
+    "query": "What protection is available against domestic violence?",
+    "gold_id": "qa_11229",
+    "source_instruction": "In a case where false dowry allegations are made against a woman, what legal defenses can she explore?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11077",
+    "lang": "English",
+    "query": "How should a workplace sexual harassment complaint be investigated?",
+    "gold_id": "qa_11077",
+    "source_instruction": "Can online grooming of women for sexual exploitation lead to criminal charges under the IT Act 2000?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_2018",
+    "lang": "English",
+    "query": "What protection does copyright law provide to an original work?",
+    "gold_id": "qa_2018",
+    "source_instruction": "Explain the concept of 'Tribunals for other matters' as mentioned in this section.",
+    "reviewed": false
+  },
+  {
+    "id": "qa_761",
+    "lang": "English",
+    "query": "How can a citizen file and pursue a request under the Right to Information Act?",
+    "gold_id": "qa_761",
+    "source_instruction": "What are the provisions with respect to the non-disclosure of information regarding the taxpayer/assessee?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_415",
+    "lang": "English",
+    "query": "What appeal remedies exist against an assessment under income tax law?",
+    "gold_id": "qa_415",
+    "source_instruction": "Article 268 of Indian Constitution",
+    "reviewed": false
+  },
+  {
+    "id": "qa_26",
+    "lang": "English",
+    "query": "What is the legal effect of a power of attorney?",
+    "gold_id": "qa_26",
+    "source_instruction": "What are the different types of Power of Attorney in India?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_0",
+    "lang": "English",
+    "query": "What are the grounds for a writ petition before a High Court?",
+    "gold_id": "qa_0",
+    "source_instruction": "What is the difference between a petition and a plaint in Indian law?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_68",
+    "lang": "English",
+    "query": "How does limitation affect a civil suit?",
+    "gold_id": "qa_68",
+    "source_instruction": "When can a review petition be filed?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_767",
+    "lang": "English",
+    "query": "What relief can be sought for breach of fiduciary duty?",
+    "gold_id": "qa_767",
+    "source_instruction": "What is the meaning of the Benami transaction?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11028",
+    "lang": "English",
+    "query": "What is the legal process for registering a trademark?",
+    "gold_id": "qa_11028",
+    "source_instruction": "How does the IT Act 2000 address the issue of cyber squatting?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_3859",
+    "lang": "English",
+    "query": "What are the principal provisions governing insolvency proceedings?",
+    "gold_id": "qa_3859",
+    "source_instruction": "How does Section 102 relate to the discharge of the functions of the Governor in certain contingencies?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11484",
+    "lang": "English",
+    "query": "What rules govern evidence of electronic records?",
+    "gold_id": "qa_11484",
+    "source_instruction": "What about Section 173? Explain the offense of preventing the service of summons or other proceedings.",
+    "reviewed": false
+  },
+  {
+    "id": "qa_416",
+    "lang": "Hinglish",
+    "query": "income tax notice aaye to appeal kaise karein?",
+    "gold_id": "qa_416",
+    "source_instruction": "Article 269 of Indian Constitution",
+    "reviewed": false
+  },
+  {
+    "id": "qa_126",
+    "lang": "English",
+    "query": "What constitutional protection is associated with Article 30?",
+    "gold_id": "qa_126",
+    "source_instruction": "Article 29 of Indian Constitution",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11900",
+    "lang": "English",
+    "query": "How should a force majeure clause be drafted under Indian law?",
+    "gold_id": "qa_11900",
+    "source_instruction": "Can you draft a 'Force Majeure' clause for a contract under Indian law?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_11901",
+    "lang": "English",
+    "query": "What legal risks arise from operating a drone delivery service in India?",
+    "gold_id": "qa_11901",
+    "source_instruction": "What are the potential legal risks associated with operating a drone delivery service in India?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_668",
+    "lang": "English",
+    "query": "What is substantial tax evasion under Indian law?",
+    "gold_id": "qa_668",
+    "source_instruction": "What is the scope of this scheme?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_834",
+    "lang": "English",
+    "query": "What payment methods may be used for a statutory payment?",
+    "gold_id": "qa_834",
+    "source_instruction": "What are the different ways in which I can make the payment?",
+    "reviewed": false
+  },
+  {
+    "id": "qa_9887",
+    "lang": "English",
+    "query": "What is the legal framework for regulation of mines and mineral development?",
+    "gold_id": "qa_9887",
+    "source_instruction": "Why might regulation and development of mines and mineral development be deemed expedient in the public interest?",
+    "reviewed": false
+  },
+  {
+    "id": "54",
+    "lang": "Hinglish",
+    "query": "court ka order todne par kya saza ho sakti hai?",
+    "gold_id": "54",
+    "source_instruction": "What happens if someone disobeys a court order?",
+    "reviewed": false
+  },
+  {
+    "id": "55",
+    "lang": "English",
+    "query": "How does a court officially serve its orders and notices?",
+    "gold_id": "55",
+    "source_instruction": "How are court orders and notices communicated?",
+    "reviewed": false
+  }
+]

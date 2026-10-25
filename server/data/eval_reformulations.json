@@ -1,0 +1,275 @@
+{
+  "[\"FIR darj nahi ho rahi, police ko kya karna chahiye?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "FIR darj nahi ho rahi, police ko kya karna chahiye?",
+    "reformulated_query": "What actions should police take when an FIR is not being registered, invoking the mandatory registration duty under Section 154 of the Criminal Procedure Code (CrPC) as affirmed in Lalita Kumari v. Uttar Pradesh, and what remedial steps are available such as directing registration under Section 156(3) CrPC, filing a complaint under Section 190 CrPC, or seeking a writ of mandamus under Article 226 of the Constitution?",
+    "keywords": [
+      "Criminal Procedure Code",
+      "Section 154",
+      "Section 156(3)",
+      "Section 190",
+      "Lalita Kumari v. Uttar Pradesh",
+      "Article 226",
+      "mandatory FIR registration"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "Hindi"
+  },
+  "[\"non-bailable offence mein bail kaise milegi?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "non-bailable offence mein bail kaise milegi?",
+    "reformulated_query": "Procedure to obtain bail in a non-bailable offence under the Criminal Procedure Code, 1973 – applicability of Sections 436, 437, 438 and 439",
+    "keywords": [
+      "Criminal Procedure Code",
+      "Section 436",
+      "Section 437",
+      "Section 438",
+      "Section 439",
+      "bail",
+      "non-bailable offence"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"divorce ke baad alimony ya maintenance ka rule kya hai?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "divorce ke baad alimony ya maintenance ka rule kya hai?",
+    "reformulated_query": "What are the statutory provisions governing alimony and maintenance after divorce under the Hindu Marriage Act, 1955 and the Special Marriage Act, 1954, including Sections 24 and 25, and related remedies under the Protection of Women from Domestic Violence Act, 2005?",
+    "keywords": [
+      "Hindu Marriage Act",
+      "Section 24",
+      "Section 25",
+      "Special Marriage Act",
+      "Protection of Women from Domestic Violence Act",
+      "Alimony",
+      "Maintenance"
+    ],
+    "category": "Family Law",
+    "detected_language": "Hindi"
+  },
+  "[\"tenant ghar khali nahi kar raha, malik kya kare?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "tenant ghar khali nahi kar raha, malik kya kare?",
+    "reformulated_query": "Landlord seeking eviction of tenant who refuses to vacate premises: remedies under the Transfer of Property Act, 1882 and the applicable State Rent Control Act; filing a suit for possession under Civil Procedure Code (CPC) Section 106 and Order 21 Rule 1 for decree of possession and recovery of rent.",
+    "keywords": [
+      "Transfer of Property Act, 1882",
+      "Section 106 CPC",
+      "Rent Control Act",
+      "eviction",
+      "possession suit",
+      "landlord rights"
+    ],
+    "category": "Civil Law",
+    "detected_language": "Hindi"
+  },
+  "[\"online fraud ke baad IT Act mein complaint kaise karein?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "online fraud ke baad IT Act mein complaint kaise karein?",
+    "reformulated_query": "How to file a complaint under the Information Technology Act, 2000 for online fraud, referencing applicable provisions such as Section 66 (computer related offences), Section 66C (identity theft), Section 66D (cheating by person using computer), and Section 43 (penalty for damage to computer systems)",
+    "keywords": [
+      "Information Technology Act",
+      "Section 66",
+      "Section 66C",
+      "Section 66D",
+      "online fraud complaint"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "Hindi"
+  },
+  "[\"defective product ke liye consumer complaint kaise file karein?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "defective product ke liye consumer complaint kaise file karein?",
+    "reformulated_query": "How to file a consumer complaint for a defective product under the Consumer Protection Act, 2019, including the relevant sections (e.g., definition of defect under Section 2(1)(g), right to file complaint under Section 12, jurisdiction under Section 14, and reliefs under Section 17) and procedural steps.",
+    "keywords": [
+      "Consumer Protection Act, 2019",
+      "Section 2(1)(g)",
+      "Section 12",
+      "Section 14",
+      "Section 17",
+      "defective product",
+      "consumer complaint"
+    ],
+    "category": "Civil Law",
+    "detected_language": "Hindi"
+  },
+  "[\"baap ki property mein beti ka inheritance right kya hai?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "baap ki property mein beti ka inheritance right kya hai?",
+    "reformulated_query": "What are the inheritance rights of a daughter in her father's property under the Hindu Succession Act, 1956 (Section 6) and the 2005 amendment granting equal rights to sons?",
+    "keywords": [
+      "Hindu Succession Act",
+      "Section 6",
+      "2005 Amendment",
+      "Equal inheritance rights",
+      "Daughter"
+    ],
+    "category": "Family Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"zameen ka partition family mein kaise hota hai?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "zameen ka partition family mein kaise hota hai?",
+    "reformulated_query": "zameen ka partition family mein kaise hota hai?",
+    "keywords": [
+      "zameen ka partition family mein kaise hota hai?"
+    ],
+    "category": null,
+    "detected_language": "Hinglish"
+  },
+  "[\"domestic violence mein protection order kaise milega?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "domestic violence mein protection order kaise milega?",
+    "reformulated_query": "Procedure to obtain a Protection Order under the Protection of Women from Domestic Violence Act, 2005, specifically Section 12, including filing of application, jurisdiction of the Magistrate, and related reliefs under Sections 9, 13, 14, 19, 20, 21, 22, 23, and 24.",
+    "keywords": [
+      "Protection of Women from Domestic Violence Act, 2005",
+      "Section 12",
+      "Protection Order",
+      "Domestic Violence relief",
+      "Family law remedy"
+    ],
+    "category": "Family Law",
+    "detected_language": "Hindi"
+  },
+  "[\"police arrest kare to mere rights kya hain?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "police arrest kare to mere rights kya hain?",
+    "reformulated_query": "police arrest kare to mere rights kya hain?",
+    "keywords": [
+      "police arrest kare to mere rights kya hain?"
+    ],
+    "category": null,
+    "detected_language": "Hinglish"
+  },
+  "[\"anticipatory bail kab mil sakti hai?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "anticipatory bail kab mil sakti hai?",
+    "reformulated_query": "When can anticipatory bail be granted under Section 438 of the Criminal Procedure Code, 1973?",
+    "keywords": [
+      "Criminal Procedure Code",
+      "Section 438",
+      "anticipatory bail",
+      "bail provisions"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "Hindi"
+  },
+  "[\"defamation ke liye civil remedy kya hai?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "defamation ke liye civil remedy kya hai?",
+    "reformulated_query": "What civil remedies are available for defamation under Indian law, including damages and injunctions, and how do they relate to IPC Sections 499-500 and Article 19 of the Constitution?",
+    "keywords": [
+      "Defamation",
+      "Civil Remedy",
+      "Damages",
+      "Injunction",
+      "IPC Section 499",
+      "IPC Section 500",
+      "Article 19",
+      "Law of Torts"
+    ],
+    "category": "Civil Law",
+    "detected_language": "Hindi"
+  },
+  "[\"minor bachche ki custody ka decision kaise hota hai?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "minor bachche ki custody ka decision kaise hota hai?",
+    "reformulated_query": "How is custody of a minor child determined under Indian law, including the Guardians and Wards Act, 1890 (Sections 9, 12, 19, 20), the Hindu Minority and Guardianship Act, 1956 (Section 125), and the Juvenile Justice (Care and Protection of Children) Act, 2015 (Section 12), applying the 'best interests of the child' principle?",
+    "keywords": [
+      "Guardians and Wards Act, 1890",
+      "Section 9",
+      "Section 12",
+      "Section 19",
+      "Section 20",
+      "Hindu Minority and Guardianship Act, 1956",
+      "Section 125",
+      "Juvenile Justice (Care and Protection of Children) Act, 2015",
+      "best interests of the child",
+      "custody"
+    ],
+    "category": "Family Law",
+    "detected_language": "Hindi"
+  },
+  "[\"property sale agreement tootne par kya remedy hai?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "property sale agreement tootne par kya remedy hai?",
+    "reformulated_query": "What legal remedies are available for breach of a property sale agreement under Indian law, including specific performance, rescission and damages as per Transfer of Property Act 1882 (Sections 54, 55, 56), Indian Contract Act 1872 (Section 73), and Specific Relief Act 1963 (Sections 10, 12)?",
+    "keywords": [
+      "Transfer of Property Act",
+      "Section 54",
+      "Section 55",
+      "Section 56",
+      "Indian Contract Act",
+      "Section 73",
+      "Specific Relief Act",
+      "Section 10",
+      "Section 12",
+      "specific performance",
+      "rescission",
+      "damages"
+    ],
+    "category": "Civil Law",
+    "detected_language": "Hindi"
+  },
+  "[\"copyright infringe hone par legal action kya hai?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "copyright infringe hone par legal action kya hai?",
+    "reformulated_query": "copyright infringe hone par legal action kya hai?",
+    "keywords": [
+      "copyright infringe hone par legal action kya hai?"
+    ],
+    "category": null,
+    "detected_language": "Hinglish"
+  },
+  "[\"workplace sexual harassment ki complaint kahan karein?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "workplace sexual harassment ki complaint kahan karein?",
+    "reformulated_query": "Where can a complaint of workplace sexual harassment be filed under the Sexual Harassment of Women at Workplace (Prevention, Prohibition and Redressal) Act, 2013, including filing with the Internal Complaints Committee (ICC) of the employer, the Local Complaints Committee (LCC) under the Act, and related criminal remedies under IPC Sections 354 and 354A?",
+    "keywords": [
+      "Sexual Harassment of Women at Workplace Act 2013",
+      "Section 4",
+      "Section 5",
+      "Internal Complaints Committee",
+      "Local Complaints Committee",
+      "IPC Section 354",
+      "IPC Section 354A"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "Hinglish"
+  },
+  "[\"right to information ke under application kaise den?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "right to information ke under application kaise den?",
+    "reformulated_query": "Procedure for filing an application under the Right to Information Act, 2005, including requirements under Section 6, submission to the Public Information Officer, and appeal provisions under Sections 7 and 8",
+    "keywords": [
+      "Right to Information Act, 2005",
+      "Section 6",
+      "Section 7",
+      "Section 8",
+      "Public Information Officer",
+      "Information Commission"
+    ],
+    "category": "General",
+    "detected_language": "Hindi"
+  },
+  "[\"GST notice ke against appeal kaise file karein?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "GST notice ke against appeal kaise file karein?",
+    "reformulated_query": "GST notice ke against appeal kaise file karein?",
+    "keywords": [
+      "GST notice ke against appeal kaise file karein?"
+    ],
+    "category": null,
+    "detected_language": "Hinglish"
+  },
+  "[\"income tax notice aaye to appeal kaise karein?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "income tax notice aaye to appeal kaise karein?",
+    "reformulated_query": "Procedure to file an appeal against an Income Tax notice under the Income Tax Act, 1961, including applicable provisions such as Section 139(1) for filing appeal to the Commissioner of Income Tax (Appeals), Section 142(1) regarding issuance of notice, Section 154 for rectification, and Section 263 for revision, along with timelines and required documentation.",
+    "keywords": [
+      "Income Tax Act, 1961",
+      "Section 139(1)",
+      "Section 142(1)",
+      "Section 154",
+      "Section 263",
+      "Appeal",
+      "Tax notice"
+    ],
+    "category": "Commercial Law",
+    "detected_language": "Hindi"
+  },
+  "[\"court ka order todne par kya saza ho sakti hai?\", \"openai/gpt-oss-120b\"]": {
+    "original_query": "court ka order todne par kya saza ho sakti hai?",
+    "reformulated_query": "What punishment is prescribed for willful disobedience of a court order under the Contempt of Courts Act, 1971 (Section 10, Section 12) and Criminal Procedure Code (Section 340)?",
+    "keywords": [
+      "Contempt of Courts Act, 1971",
+      "Section 10",
+      "Section 12",
+      "CrPC Section 340",
+      "Willful disobedience of court order",
+      "Punishment"
+    ],
+    "category": "Criminal Law",
+    "detected_language": "Hindi"
+  }
+}

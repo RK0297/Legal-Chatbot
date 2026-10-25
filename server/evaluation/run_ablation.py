@@ -1,117 +1,130 @@
 import json
-import random
-import statistics
 import os
-import sys
-from datetime import date
+import statistics
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
+
 from server.db.hybrid_search import CrossEncoderReranker, HybridSearchEngine
 from server.db.vector_store import VectorStore
 from server.services.groq_service import GroqService
 from server.services.self_query_service import SelfQueryService
 
 
-CONFIGS = {
-    "R1": ("dense", False, False),
-    "R2": ("bm25", False, False),
-    "R3": ("hybrid", False, False),
-    "R4": ("hybrid", False, True),
-    "R5": ("dense", True, False),
-    "R6": ("bm25", True, False),
-    "R7": ("hybrid", True, False),
-    "R8": ("hybrid", True, True),
-}
-
-
-def metrics(ids, gold):
+def _metrics(ids, gold):
+    rank = ids.index(gold) + 1 if gold in ids[:10] else None
     return {
-        f"recall@{k}": float(gold in ids[:k]) for k in (1, 3, 5, 10)
-    } | {"mrr@10": 1 / (ids.index(gold) + 1) if gold in ids[:10] else 0.0}
+        "recall@3": float(gold in ids[:3]),
+        "recall@5": float(gold in ids[:5]),
+        "recall@10": float(gold in ids[:10]),
+        "mrr": 1 / rank if rank else 0.0,
+    }
 
 
-def ci(values, seed=42):
-    rng = random.Random(seed)
-    samples = []
-    for _ in range(1000):
-        samples.append(statistics.mean(rng.choices(values, k=len(values))))
-    samples.sort()
-    return [samples[25], samples[975]]
+def _search(engine, query, kind, rerank):
+    if kind == "dense":
+        return engine.vector_store.search(query, n_results=30)["ids"][0]
+    if kind == "bm25":
+        return [row["id"] for row in engine.bm25_index.search(query, top_k=30)]
+    dense = engine.vector_store.search(query, n_results=30)
+    dense_rows = [
+        {"id": doc_id, "content": content, "metadata": metadata}
+        for doc_id, content, metadata in zip(
+            dense["ids"][0], dense["documents"][0], dense["metadatas"][0]
+        )
+    ]
+    sparse_rows = engine.bm25_index.search(query, top_k=30)
+    merged = engine.reciprocal_rank_fusion(dense_rows, sparse_rows, limit=30)
+    if rerank:
+        merged = engine.reranker.rerank(query, merged, top_k=10)
+    return [row["id"] for row in merged]
 
 
-def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+def main():
+    """Run deterministic dense, sparse, hybrid, reranked, and Hinglish ablations."""
     load_dotenv(Path("server/.env"))
     load_dotenv(Path(".env"))
-    testset_path = Path("server/evaluation/testset/kanoon_testset_v1.json")
-    cases = json.loads(testset_path.read_text(encoding="utf-8"))
-    cache_path = Path("server/evaluation/results/reformulations.json")
-    cache_path.parent.mkdir(parents=True, exist_ok=True)
-    cache = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
+    cases = json.loads(Path("data/eval_queries.json").read_text(encoding="utf-8"))
     store = VectorStore()
     engine = HybridSearchEngine(store, reranker=CrossEncoderReranker())
-    sq = SelfQueryService(GroqService())
-    all_results = {}
-    raw_by_config = {}
-    for name, (kind, reformulate, rerank) in CONFIGS.items():
+    reformulations_path = Path("server/data/eval_reformulations.json")
+    reformulations = (
+        json.loads(reformulations_path.read_text(encoding="utf-8"))
+        if reformulations_path.exists()
+        else {}
+    )
+    configs = {
+        "A": ("Dense only", "dense", False, False),
+        "B": ("BM25 only", "bm25", False, False),
+        "C": ("Hybrid RRF", "hybrid", False, False),
+        "D": ("Hybrid + Cross-Encoder", "hybrid", False, True),
+        "E": ("Hybrid + Rerank + Self-Query (Hinglish)", "hybrid", True, True),
+    }
+    results = {}
+    for name, (label, kind, reformulate, rerank) in configs.items():
+        selected = cases if name != "E" else [case for case in cases if case["lang"] == "Hinglish"]
         rows = []
-        for case in cases:
+        for case in selected:
             query = case["query"]
+            search_query = query
             if reformulate:
                 key = json.dumps([query, os.getenv("GROQ_MODEL", "default")])
-                if key not in cache:
-                    cache[key] = sq.reformulate_and_extract(query)
-                search_query = cache[key]["reformulated_query"]
-            else:
-                search_query = query
-            if kind == "dense":
-                result = engine.vector_store.search(search_query, n_results=30)
-                ids = result["ids"][0]
-            elif kind == "bm25":
-                ids = [x["id"] for x in engine.bm25_index.search(search_query, top_k=30)]
-            else:
-                dense = engine.vector_store.search(search_query, n_results=30)
-                dense_rows = [
-                    {"id": i, "content": d, "metadata": m}
-                    for i, d, m in zip(dense["ids"][0], dense["documents"][0], dense["metadatas"][0])
-                ]
-                sparse_rows = engine.bm25_index.search(search_query, top_k=30)
-                merged = engine.reciprocal_rank_fusion(dense_rows, sparse_rows, limit=30)
-                if rerank:
-                    merged = engine.reranker.rerank(search_query, merged, top_k=10)
-                ids = [x["id"] for x in merged]
-            m = metrics(ids, case["gold_id"])
-            rows.append({**case, "search_query": search_query, "ids": ids, **m})
-        raw_by_config[name] = rows
-        summary = {}
-        for lang in ["English", "Hinglish", "Hindi", "overall"]:
-            selected = rows if lang == "overall" else [r for r in rows if r["lang"] == lang]
-            summary[lang] = {
-                "n": len(selected),
-                **{f"recall@{k}": sum(r[f"recall@{k}"] for r in selected) / len(selected) for k in (1, 3, 5, 10)},
-                "mrr@10": sum(r["mrr@10"] for r in selected) / len(selected),
-                "recall@5_ci95": ci([r["recall@5"] for r in selected]),
-                "mrr@10_ci95": ci([r["mrr@10"] for r in selected]),
-            } if selected else {"n": 0}
-        all_results[name] = summary
-    cache_path.write_text(json.dumps(cache, ensure_ascii=False, indent=2), encoding="utf-8")
-    failures = [
-        {k: row[k] for k in ("query", "search_query", "source_instruction")}
-        | {"top1_retrieved_question": row["ids"][0] if row["ids"] else None}
-        for row in raw_by_config["R8"] if not row["recall@5"]
-    ][:15]
-    result = {"configs": all_results, "r8_failures": failures}
-    stamp = date.today().isoformat()
-    json_path = Path(f"server/evaluation/results/ablation_{stamp}.json")
-    md_path = Path(f"server/evaluation/results/ablation_{stamp}.md")
-    json_path.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
-    lines = ["# Retrieval ablation", "", "| Config | Language | n | R@1 | R@3 | R@5 | R@10 | MRR@10 |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
-    for config, languages in all_results.items():
-        for lang, values in languages.items():
-            lines.append(f"| {config} | {lang} | {values['n']} | {values.get('recall@1', 0):.4f} | {values.get('recall@3', 0):.4f} | {values.get('recall@5', 0):.4f} | {values.get('recall@10', 0):.4f} | {values.get('mrr@10', 0):.4f} |")
-    md_path.write_text("\n".join(lines), encoding="utf-8")
-    print(json.dumps(result, indent=2, ensure_ascii=False))
+                if key not in reformulations:
+                    reformulations[key] = SelfQueryService(
+                        GroqService()
+                    ).reformulate_and_extract(query)
+                search_query = reformulations[key]["reformulated_query"]
+            started = time.perf_counter()
+            ids = _search(engine, search_query, kind, rerank)
+            elapsed_ms = (time.perf_counter() - started) * 1000
+            rows.append(
+                {
+                    "query": query,
+                    "gold_id": case["gold_id"],
+                    "ids": ids,
+                    "latency_ms": elapsed_ms,
+                    **_metrics(ids, case["gold_id"]),
+                }
+            )
+        results[name] = {
+            "label": label,
+            "n": len(rows),
+            "recall@3": statistics.mean(row["recall@3"] for row in rows),
+            "recall@5": statistics.mean(row["recall@5"] for row in rows),
+            "recall@10": statistics.mean(row["recall@10"] for row in rows),
+            "mrr": statistics.mean(row["mrr"] for row in rows),
+            "mean_latency_ms": statistics.mean(row["latency_ms"] for row in rows),
+            "rows": rows,
+        }
+    reformulations_path.write_text(
+        json.dumps(reformulations, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    output = {
+        "dataset": "data/eval_queries.json",
+        "query_count": len(cases),
+        "configs": {
+            key: {field: value for field, value in result.items() if field != "rows"}
+            for key, result in results.items()
+        },
+        "details": results,
+    }
+    output_path = Path("server/data/eval_ablation_results.json")
+    output_path.write_text(
+        json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    lines = [
+        "| Configuration | Recall@3 | Recall@5 | Recall@10 | MRR | Mean retrieval latency (ms) |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for key, result in results.items():
+        lines.append(
+            f"| Config {key}: {result['label']} (n={result['n']}) | "
+            f"{result['recall@3']:.4f} | {result['recall@5']:.4f} | "
+            f"{result['recall@10']:.4f} | {result['mrr']:.4f} | "
+            f"{result['mean_latency_ms']:.2f} |"
+        )
+    print("\n".join(lines))
 
 
 if __name__ == "__main__":
