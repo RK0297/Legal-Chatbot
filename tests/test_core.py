@@ -6,9 +6,9 @@ from server.evaluation.metrics import (
 )
 from server.services.guardrails import LegalGuardrails
 from server.services.self_query_service import detect_query_language
-from server.lc.graph import build_legal_graph
 from langgraph.checkpoint.memory import MemorySaver
-from unittest.mock import Mock
+from server.lc.graph import build_legal_graph
+from unittest.mock import patch
 
 
 def test_metrics():
@@ -59,56 +59,87 @@ def test_bm25_json_round_trip(tmp_path):
     assert loaded.bm25 is not None
 
 
-def _graph_fakes(confidence):
-    hybrid = HybridSearchEngine.__new__(HybridSearchEngine)
-    hybrid.search = Mock()
-    hybrid.search.return_value = [{
-        "id": "a",
-        "content": "Section 138 legal text",
-        "metadata": {"title": "Section 138"},
-        "rerank_score": 1.0,
-    }]
-    self_query = Mock()
-    self_query.reformulate_and_extract.return_value = {
-        "reformulated_query": "Section 138",
-        "detected_language": "English",
-    }
-    guardrails = Mock()
-    guardrails.assess_retrieval_confidence.side_effect = confidence
-    guardrails.attach_disclaimer.side_effect = lambda answer: answer
-    groq = Mock()
-    groq.generate_chat_completion.return_value = "answer"
-    return build_legal_graph(hybrid, groq, self_query, guardrails, MemorySaver())
+def _graph_fakes():
+    class FakeSearch:
+        def search(self, **kwargs):
+            return [{
+                "id": "doc-1",
+                "content": "Section 138 applies to dishonoured cheques.",
+                "metadata": {"instruction": "Cheque law", "response": "Section 138"},
+                "rerank_score": 1.0,
+            }]
+
+    class FakeSelfQuery:
+        def reformulate_and_extract(self, question):
+            return {
+                "reformulated_query": question,
+                "detected_language": "English",
+            }
+
+    class FakeGroq:
+        def generate_chat_completion(self, messages):
+            return "The relevant provision is Section 138."
+
+    class FakeGuardrails:
+        def assess_retrieval_confidence(self, candidates):
+            return True
+
+        def attach_disclaimer(self, answer):
+            return answer
+
+    return FakeSearch(), FakeSelfQuery(), FakeGroq(), FakeGuardrails()
 
 
 def test_graph_confident():
-    graph = _graph_fakes([True])
-    result = graph.invoke({
-        "question": "What is Section 138?",
-        "candidates": [],
-        "reformulation": {},
-        "confident": False,
-        "rewrite_count": 0,
-        "answer": "",
-        "conversation_id": "confident",
-        "timings": {},
-        "mode": "low_confidence",
-    }, config={"configurable": {"thread_id": "confident"}})
+    search, self_query, groq, guardrails = _graph_fakes()
+    with patch("server.lc.graph.KanoonRetriever.invoke") as invoke:
+        invoke.return_value = []
+        graph = build_legal_graph(
+            search, groq, self_query, guardrails, MemorySaver()
+        )
+        result = graph.invoke(
+            {
+                "question": "What is Section 138?",
+                "candidates": [],
+                "reformulation": {},
+                "confident": False,
+                "rewrite_count": 0,
+                "answer": "",
+                "conversation_id": "test-confident",
+                "timings": {},
+                "mode": "low_confidence",
+                "top_k": 5,
+                "enable_rerank": True,
+            },
+            config={"configurable": {"thread_id": "test-confident"}},
+        )
     assert result["mode"] == "advanced_rag"
     assert result["rewrite_count"] == 0
 
 
 def test_graph_rewrite():
-    graph = _graph_fakes([False, True])
-    result = graph.invoke({
-        "question": "What is Section 138?",
-        "candidates": [],
-        "reformulation": {},
-        "confident": False,
-        "rewrite_count": 0,
-        "answer": "",
-        "conversation_id": "rewrite",
-        "timings": {},
-        "mode": "low_confidence",
-    }, config={"configurable": {"thread_id": "rewrite"}})
+    search, self_query, groq, guardrails = _graph_fakes()
+    confidence = iter([False, True])
+    guardrails.assess_retrieval_confidence = lambda candidates: next(confidence)
+    with patch("server.lc.graph.KanoonRetriever.invoke") as invoke:
+        invoke.return_value = []
+        graph = build_legal_graph(
+            search, groq, self_query, guardrails, MemorySaver()
+        )
+        result = graph.invoke(
+            {
+                "question": "What is Section 138?",
+                "candidates": [],
+                "reformulation": {},
+                "confident": False,
+                "rewrite_count": 0,
+                "answer": "",
+                "conversation_id": "test-rewrite",
+                "timings": {},
+                "mode": "low_confidence",
+                "top_k": 5,
+                "enable_rerank": True,
+            },
+            config={"configurable": {"thread_id": "test-rewrite"}},
+        )
     assert result["rewrite_count"] == 1
