@@ -89,7 +89,12 @@ def build_legal_graph(
         )
         answer = groq_service.generate_chat_completion(
             messages=[
-                {"role": message.type, "content": message.content}
+                {
+                    "role": {"human": "user", "ai": "assistant"}.get(
+                        message.type, message.type
+                    ),
+                    "content": message.content,
+                }
                 for message in messages
             ]
         )

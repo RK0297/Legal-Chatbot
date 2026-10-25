@@ -26,6 +26,7 @@ class AgenticChatResponse(BaseModel):
     confident: bool
     rewrite_count: int
     detected_language: str
+    reformulated_query: Optional[str] = None
     timings: Dict[str, float]
     emergency_alert: Optional[Dict] = None
 

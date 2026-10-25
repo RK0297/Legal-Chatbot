@@ -7,6 +7,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 import uvicorn
 
 # Ensure repository root is on sys.path for direct python execution
@@ -24,12 +26,14 @@ DATA_DIR = CURRENT_DIR / "data"
 RAW_DATA_DIR = DATA_DIR / "raw"
 VECTOR_DB_DIR = Path(os.getenv("VECTOR_DB_PATH", str(DATA_DIR / "vectordb")))
 BM25_INDEX_DIR = DATA_DIR / "bm25"
+STATIC_DIR = CURRENT_DIR / "static"
 
 # Ensure directories exist
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 RAW_DATA_DIR.mkdir(parents=True, exist_ok=True)
 VECTOR_DB_DIR.mkdir(parents=True, exist_ok=True)
 BM25_INDEX_DIR.mkdir(parents=True, exist_ok=True)
+STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
 from server.db.vector_store import VectorStore
 from server.db.hybrid_search import BM25Index, CrossEncoderReranker, HybridSearchEngine
@@ -153,18 +157,16 @@ app.add_middleware(
 
 # Include API Router
 app.include_router(routes.router)
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 @app.get("/", tags=["UI"])
 async def serve_ui():
-    """Return backend service information."""
-    return {
-        "service": app_title,
-        "version": app_version,
-        "docs": "/docs",
-    }
+    """Serve the Kanoon web application."""
+    return FileResponse(STATIC_DIR / "index.html")
 
 @app.get("/api", tags=["Root"])
 @app.get("/info", tags=["Root"])
+@app.get("/api/info", tags=["Root"])
 async def root():
     """Root endpoint providing service information and links."""
     return {

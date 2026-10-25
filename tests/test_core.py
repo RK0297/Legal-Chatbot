@@ -9,6 +9,9 @@ from server.services.self_query_service import detect_query_language
 from langgraph.checkpoint.memory import MemorySaver
 from server.lc.graph import build_legal_graph
 from unittest.mock import patch
+from fastapi.testclient import TestClient
+
+from server.main import app
 
 
 def test_metrics():
@@ -143,3 +146,42 @@ def test_graph_rewrite():
             config={"configurable": {"thread_id": "test-rewrite"}},
         )
     assert result["rewrite_count"] == 1
+
+
+def test_web_ui_and_agentic_payload():
+    client = TestClient(app)
+    ui = client.get("/")
+    assert ui.status_code == 200
+    assert "KANOON" in ui.text
+    info = client.get("/api/info")
+    assert info.status_code == 200
+    assert "service" in info.json()
+
+    class FakeGuardrails:
+        def detect_emergency(self, query):
+            return None
+
+    class FakeRag:
+        guardrails = FakeGuardrails()
+
+    class FakeGraph:
+        def invoke(self, state, config):
+            return {
+                **state,
+                "answer": "Section 138 applies.",
+                "confident": True,
+                "mode": "advanced_rag",
+                "reformulation": {
+                    "detected_language": "Hinglish",
+                    "reformulated_query": "Section 138 cheque dishonour",
+                },
+            }
+
+    app.state.rag_service = FakeRag()
+    app.state.legal_graph = FakeGraph()
+    response = client.post(
+        "/api/chat/agentic",
+        json={"query": "cheque bounce hone par kya case banta hai?"},
+    )
+    assert response.status_code == 200
+    assert response.json()["reformulated_query"] == "Section 138 cheque dishonour"

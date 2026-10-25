@@ -194,13 +194,17 @@ async def agentic_chat(request: Request, body: AgenticChatRequest):
         metadata = candidate.metadata
         content = candidate.page_content
         sources.append({
+            "id": metadata.get("id"),
             "title": metadata.get("title", f"Legal Precedent #{metadata.get('id', 'N/A')}"),
             "source": metadata.get("source", "Indian Law Dataset"),
             "category": metadata.get("category", "Constitutional Law"),
             "url": metadata.get("url", ""),
             "preview": content[:250] + "..." if len(content) > 250 else content,
+            "content": content,
             "retriever": metadata.get("retriever", "hybrid"),
             "score": metadata.get("rerank_score") or metadata.get("rrf_score"),
+            "rrf_score": metadata.get("rrf_score"),
+            "rerank_score": metadata.get("rerank_score"),
         })
     reformulation = result.get("reformulation", {})
     return AgenticChatResponse(
@@ -211,6 +215,7 @@ async def agentic_chat(request: Request, body: AgenticChatRequest):
         confident=bool(result.get("confident")),
         rewrite_count=result.get("rewrite_count", 0),
         detected_language=reformulation.get("detected_language", "English"),
+        reformulated_query=reformulation.get("reformulated_query"),
         timings=result.get("timings", {}),
     )
 
