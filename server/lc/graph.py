@@ -1,5 +1,5 @@
 import time
-from typing import Any, List, NotRequired, TypedDict
+from typing import Any, List, TypedDict
 
 from langchain_core.documents import Document
 from langgraph.graph import END, START, StateGraph
@@ -13,7 +13,7 @@ from server.lc.retriever import KanoonRetriever
 
 
 class LegalGraphState(TypedDict):
-    """State carried through Kanoon's agentic retrieval and generation graph."""
+    """State carried through Kanoon's retrieval, grading, rewrite, and generation nodes."""
 
     question: str
     candidates: List[Document]
@@ -24,8 +24,8 @@ class LegalGraphState(TypedDict):
     conversation_id: str
     timings: dict
     mode: str
-    top_k: NotRequired[int]
-    enable_rerank: NotRequired[bool]
+    top_k: int
+    enable_rerank: bool
 
 
 def build_legal_graph(
@@ -35,42 +35,41 @@ def build_legal_graph(
     guardrails: Any,
     checkpointer: Any,
 ) -> Any:
-    """Builds the compiled Kanoon retrieval-grade-rewrite-generation graph."""
+    """Build and compile Kanoon's LangGraph legal workflow."""
 
     def retrieve(state: LegalGraphState) -> dict:
         started = time.perf_counter()
         reformulation = self_query_service.reformulate_and_extract(state["question"])
-        query = reformulation["reformulated_query"]
-        retriever = KanoonRetriever(
+        candidates = KanoonRetriever(
             hybrid_search=hybrid_search,
             top_k=state.get("top_k", 5),
             enable_rerank=state.get("enable_rerank", True),
-        )
-        candidates = retriever.invoke(query)
+        ).invoke(reformulation["reformulated_query"])
         timings = dict(state.get("timings", {}))
         timings["retrieve_ms"] = (time.perf_counter() - started) * 1000
-        return {"candidates": candidates, "reformulation": reformulation, "timings": timings}
+        return {
+            "candidates": candidates,
+            "reformulation": reformulation,
+            "timings": timings,
+        }
 
     def grade(state: LegalGraphState) -> dict:
-        candidates = [
+        candidate_dicts = [
             {
-                "id": candidate.metadata.get("id"),
-                "content": candidate.page_content,
-                "metadata": candidate.metadata,
-                **{
-                    key: candidate.metadata.get(key)
-                    for key in ("rrf_score", "rerank_score")
-                },
+                "id": document.metadata.get("id"),
+                "content": document.page_content,
+                "metadata": document.metadata,
+                "rrf_score": document.metadata.get("rrf_score"),
+                "rerank_score": document.metadata.get("rerank_score"),
             }
-            for candidate in state["candidates"]
+            for document in state["candidates"]
         ]
-        confidence_result = guardrails.assess_retrieval_confidence(candidates)
-        confident = (
-            confidence_result[0]
-            if isinstance(confidence_result, tuple)
-            else bool(confidence_result)
-        )
-        return {"confident": confident}
+        result = guardrails.assess_retrieval_confidence(candidate_dicts)
+        confident = result[0] if isinstance(result, tuple) else bool(result)
+        return {
+            "confident": confident,
+            "mode": "advanced_rag" if confident else "low_confidence",
+        }
 
     def rewrite(state: LegalGraphState) -> dict:
         return {
@@ -79,13 +78,12 @@ def build_legal_graph(
         }
 
     def generate(state: LegalGraphState) -> dict:
-        context = build_context_block(state["candidates"])
-        language = build_language_directive(
-            state["reformulation"].get("detected_language", "English")
-        )
+        candidates = state["candidates"] if state["confident"] else []
         messages = legal_chat_prompt.format_messages(
-            context_block=context,
-            language_directive=language,
+            context_block=build_context_block(candidates),
+            language_directive=build_language_directive(
+                state["reformulation"].get("detected_language", "English")
+            ),
             history=[],
             question=state["question"],
         )
@@ -95,9 +93,13 @@ def build_legal_graph(
                 for message in messages
             ]
         )
+        if not state["confident"]:
+            answer = "No matching precedent was found in the indexed corpus.\n\n" + answer
+        timings = dict(state.get("timings", {}))
+        timings["total_ms"] = sum(timings.values())
         return {
             "answer": guardrails.attach_disclaimer(answer),
-            "mode": "advanced_rag" if state["confident"] else "low_confidence",
+            "timings": timings,
         }
 
     def route_after_grade(state: LegalGraphState) -> str:
