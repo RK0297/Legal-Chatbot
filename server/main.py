@@ -38,6 +38,7 @@ from server.services.groq_service import GroqService
 from server.services.self_query_service import SelfQueryService
 from server.services.rag_service import RAGService
 from server.evaluation.evaluator import RAGEvaluator
+from server.lc.graph import build_legal_graph
 import server.api.routes as routes
 
 logging.basicConfig(
@@ -99,6 +100,24 @@ async def lifespan(app: FastAPI):
     routes.evaluator = RAGEvaluator(
         rag_service=routes.rag_service
     )
+
+    try:
+        from langgraph.checkpoint.sqlite import SQLiteSaver
+        LANGGRAPH_DB = Path(os.getenv("LANGGRAPH_DB", "server/data/langgraph.sqlite"))
+        LANGGRAPH_DB.parent.mkdir(parents=True, exist_ok=True)
+        checkpointer = SQLiteSaver.from_conn_string(str(LANGGRAPH_DB))
+    except ImportError:
+        from langgraph.checkpoint.memory import MemorySaver
+        logger.warning("SQLiteSaver is unavailable in installed LangGraph; using in-memory checkpointing.")
+        checkpointer = MemorySaver()
+    app.state.legal_graph = build_legal_graph(
+        routes.hybrid_search,
+        routes.groq_service,
+        self_query_service,
+        routes.rag_service.guardrails,
+        checkpointer,
+    )
+    app.state.rag_service = routes.rag_service
     
     logger.info("All Advanced RAG components, Hybrid Search, and Evaluator successfully initialized.")
     yield
