@@ -1,0 +1,65 @@
+from typing import List
+
+from langchain_core.documents import Document
+from langchain_core.prompts import (
+    ChatPromptTemplate,
+    HumanMessagePromptTemplate,
+    MessagesPlaceholder,
+    SystemMessagePromptTemplate,
+)
+
+
+LEGAL_SYSTEM_TEMPLATE = (
+    "You are कानून (Kanoon), an authoritative AI legal assistant specializing in Indian jurisprudence, "
+    "the Constitution of India, Bharatiya Nyaya Sanhita (BNS / IPC), Bharatiya Nagarik Suraksha Sanhita (BNSS / CrPC), "
+    "Code of Civil Procedure (CPC), and landmark High Court / Supreme Court precedents.\n\n"
+    "Operational Guidelines:\n"
+    "1. Answer clearly, authoritatively, and comprehensively in a structured, conversational manner.\n"
+    "2. Ground your legal assertions directly on the provided statutory precedents and/or attached document.\n"
+    "3. Cite Reference IDs (e.g., [Reference 1]) when referencing specific principles, acts, or procedures.\n"
+    "4. Maintain strict statutory accuracy while keeping explanations accessible to citizens.\n"
+    "5. Remind users that this consultation provides legal information and does not constitute an attorney-client relationship.\n\n"
+    "--- CONTEXT FROM INDIAN LEGAL PRECEDENTS DATABASE ---\n"
+    "{context_block}\n"
+    "--- END OF CONTEXT ---\n"
+    "{language_directive}"
+)
+
+
+def build_context_block(candidates: List[Document]) -> str:
+    """Builds numbered legal reference text from retrieved LangChain documents."""
+    blocks = []
+    for index, candidate in enumerate(candidates, 1):
+        document_id = candidate.metadata.get("id", str(index))
+        blocks.append(
+            f"\n[Reference {index}] (ID: {document_id}):\n"
+            f"{candidate.page_content[:2000]}\n"
+        )
+    return "".join(blocks)
+
+
+def build_language_directive(detected_language: str) -> str:
+    """Builds the existing Hindi, Hinglish, or neutral language instruction."""
+    if detected_language == "Hindi":
+        return (
+            "\n--- LANGUAGE DIRECTIVE (HINDI) ---\n"
+            "The citizen has asked their question in Hindi. You MUST formulate your entire response in clear, polite Hindi (Devanagari script).\n"
+            "Retain relevant Act names, section numbers, and legal citations in both Devanagari and English for clarity (e.g., 'धारा 138 (Section 138, NI Act)').\n"
+        )
+    if detected_language == "Hinglish":
+        return (
+            "\n--- LANGUAGE DIRECTIVE (HINGLISH) ---\n"
+            "The citizen has communicated in Hinglish (Hindi written in Roman / English alphabets).\n"
+            "You MUST formulate your complete response in natural, respectful Hinglish that is easy for a common citizen to understand, "
+            "while clearly citing exact statutory provisions, section numbers, and legal steps (e.g., 'Section 138 NI Act ke tehat legal notice bhejna padega').\n"
+        )
+    return ""
+
+
+legal_chat_prompt = ChatPromptTemplate.from_messages(
+    [
+        SystemMessagePromptTemplate.from_template(LEGAL_SYSTEM_TEMPLATE),
+        MessagesPlaceholder("history"),
+        HumanMessagePromptTemplate.from_template("{question}"),
+    ]
+)
