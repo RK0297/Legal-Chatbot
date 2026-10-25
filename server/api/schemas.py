@@ -8,6 +8,23 @@ class ChatRequest(BaseModel):
     top_k: Optional[int] = Field(5, ge=1, le=10, description="Number of legal documents to retrieve")
     enable_rerank: Optional[bool] = Field(True, description="Enable Cross-Encoder re-ranking")
 
+class AgenticChatRequest(BaseModel):
+    query: str = Field(..., min_length=1, max_length=5000)
+    conversation_id: Optional[str] = None
+    top_k: int = Field(5, ge=1, le=10)
+    enable_rerank: bool = True
+
+class AgenticChatResponse(BaseModel):
+    response: str
+    sources: List[dict]
+    conversation_id: str
+    mode: str
+    confident: bool
+    rewrite_count: int
+    detected_language: str
+    timings: Dict[str, float]
+    emergency_alert: Optional[Dict] = None
+
 class SourceItem(BaseModel):
     title: str
     source: str

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Query, Depends, File, UploadFile, Form, Header
+from fastapi import APIRouter, HTTPException, Query, Depends, File, UploadFile, Form, Header, Request
 from fastapi.responses import StreamingResponse
 from datetime import datetime
 import json
@@ -18,11 +18,14 @@ from server.api.schemas import (
     EvaluateRequest,
     EvaluateResponse,
     DocumentUploadResponse,
+    AgenticChatRequest,
+    AgenticChatResponse,
 )
 from server.db.vector_store import VectorStore, load_qa_data
 from server.db.hybrid_search import HybridSearchEngine, BM25Index
 from server.services.groq_service import GroqService
 from server.services.rag_service import RAGService
+from server.services.guardrails import BAR_COUNCIL_DISCLAIMER
 from server.evaluation.evaluator import RAGEvaluator
 from server.ingestion.document_parser import DocumentParser
 from server.ingestion.chunking import ContextEnrichedRecursiveChunker
@@ -145,6 +148,71 @@ async def chat_stream(request: ChatRequest, rag: RAGService = Depends(get_rag_se
     except Exception as e:
         logger.error(f"Streaming chat error: {e}")
         raise HTTPException(status_code=500, detail=f"Streaming error: {str(e)}")
+
+@router.post("/chat/agentic", response_model=AgenticChatResponse, tags=["Chat"])
+async def agentic_chat(request: Request, body: AgenticChatRequest):
+    """Run the LangGraph legal retrieval and generation workflow."""
+    rag = getattr(request.app.state, "rag_service", None)
+    legal_graph = getattr(request.app.state, "legal_graph", None)
+    if rag is None or legal_graph is None:
+        raise HTTPException(status_code=503, detail="Agentic graph is not initialized")
+
+    conversation_id = body.conversation_id or str(uuid.uuid4())
+    emergency = rag.guardrails.detect_emergency(body.query)
+    if emergency:
+        response = rag.guardrails.format_emergency_banner(emergency) + BAR_COUNCIL_DISCLAIMER
+        return AgenticChatResponse(
+            response=response,
+            sources=[],
+            conversation_id=conversation_id,
+            mode="emergency",
+            confident=False,
+            rewrite_count=0,
+            detected_language="English",
+            timings={},
+            emergency_alert=emergency,
+        )
+
+    result = legal_graph.invoke(
+        {
+            "question": body.query,
+            "candidates": [],
+            "reformulation": {},
+            "confident": False,
+            "rewrite_count": 0,
+            "answer": "",
+            "conversation_id": conversation_id,
+            "timings": {},
+            "mode": "low_confidence",
+            "top_k": body.top_k,
+            "enable_rerank": body.enable_rerank,
+        },
+        config={"configurable": {"thread_id": conversation_id}},
+    )
+    sources = []
+    for candidate in result.get("candidates", []):
+        metadata = candidate.metadata
+        content = candidate.page_content
+        sources.append({
+            "title": metadata.get("title", f"Legal Precedent #{metadata.get('id', 'N/A')}"),
+            "source": metadata.get("source", "Indian Law Dataset"),
+            "category": metadata.get("category", "Constitutional Law"),
+            "url": metadata.get("url", ""),
+            "preview": content[:250] + "..." if len(content) > 250 else content,
+            "retriever": metadata.get("retriever", "hybrid"),
+            "score": metadata.get("rerank_score") or metadata.get("rrf_score"),
+        })
+    reformulation = result.get("reformulation", {})
+    return AgenticChatResponse(
+        response=result.get("answer", ""),
+        sources=sources,
+        conversation_id=conversation_id,
+        mode=result.get("mode", "advanced_rag" if result.get("confident") else "low_confidence"),
+        confident=bool(result.get("confident")),
+        rewrite_count=result.get("rewrite_count", 0),
+        detected_language=reformulation.get("detected_language", "English"),
+        timings=result.get("timings", {}),
+    )
 
 @router.get("/search", response_model=SearchResponse, tags=["Search"])
 @router.post("/search", response_model=SearchResponse, tags=["Search"])
