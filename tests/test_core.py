@@ -6,6 +6,9 @@ from server.evaluation.metrics import (
 )
 from server.services.guardrails import LegalGuardrails
 from server.services.self_query_service import detect_query_language
+from server.lc.graph import build_legal_graph
+from langgraph.checkpoint.memory import MemorySaver
+from unittest.mock import Mock
 
 
 def test_metrics():
@@ -54,3 +57,58 @@ def test_bm25_json_round_trip(tmp_path):
     loaded = BM25Index(path)
     assert loaded.corpus_ids == ["a", "b"]
     assert loaded.bm25 is not None
+
+
+def _graph_fakes(confidence):
+    hybrid = HybridSearchEngine.__new__(HybridSearchEngine)
+    hybrid.search = Mock()
+    hybrid.search.return_value = [{
+        "id": "a",
+        "content": "Section 138 legal text",
+        "metadata": {"title": "Section 138"},
+        "rerank_score": 1.0,
+    }]
+    self_query = Mock()
+    self_query.reformulate_and_extract.return_value = {
+        "reformulated_query": "Section 138",
+        "detected_language": "English",
+    }
+    guardrails = Mock()
+    guardrails.assess_retrieval_confidence.side_effect = confidence
+    guardrails.attach_disclaimer.side_effect = lambda answer: answer
+    groq = Mock()
+    groq.generate_chat_completion.return_value = "answer"
+    return build_legal_graph(hybrid, groq, self_query, guardrails, MemorySaver())
+
+
+def test_graph_confident():
+    graph = _graph_fakes([True])
+    result = graph.invoke({
+        "question": "What is Section 138?",
+        "candidates": [],
+        "reformulation": {},
+        "confident": False,
+        "rewrite_count": 0,
+        "answer": "",
+        "conversation_id": "confident",
+        "timings": {},
+        "mode": "low_confidence",
+    }, config={"configurable": {"thread_id": "confident"}})
+    assert result["mode"] == "advanced_rag"
+    assert result["rewrite_count"] == 0
+
+
+def test_graph_rewrite():
+    graph = _graph_fakes([False, True])
+    result = graph.invoke({
+        "question": "What is Section 138?",
+        "candidates": [],
+        "reformulation": {},
+        "confident": False,
+        "rewrite_count": 0,
+        "answer": "",
+        "conversation_id": "rewrite",
+        "timings": {},
+        "mode": "low_confidence",
+    }, config={"configurable": {"thread_id": "rewrite"}})
+    assert result["rewrite_count"] == 1
