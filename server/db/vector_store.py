@@ -114,7 +114,7 @@ class VectorStore:
             batch_meta = metadatas[i : i + batch_size]
 
             batch_embeds = self.generate_embeddings(batch_docs)
-            self.collection.add(
+            self.collection.upsert(
                 ids=batch_ids,
                 documents=batch_docs,
                 metadatas=batch_meta,
@@ -157,7 +157,7 @@ class VectorStore:
             b_docs = documents[i : i + batch_size]
             b_metas = metadatas[i : i + batch_size]
             b_embeds = self.generate_embeddings(b_docs)
-            self.collection.add(
+            self.collection.upsert(
                 ids=b_ids,
                 documents=b_docs,
                 metadatas=b_metas,

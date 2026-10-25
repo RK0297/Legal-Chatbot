@@ -1,0 +1,186 @@
+[
+  {
+    "id": "test_000",
+    "lang": "Hinglish",
+    "query": "Main non‑resident hoon aur mere residence country mein Taxpayer Identification Number (TIN) issue nahi hota, toh tax form ke “residential",
+    "gold_id": "qa_1193",
+    "source_instruction": "I am a non-resident. The Taxpayer Identification Number (TIN) is not allotted in my jurisdiction of residence. How do I report the same in the column on \"residential status\"?",
+    "reviewed": false
+  },
+  {
+    "id": "test_001",
+    "lang": "Hindi",
+    "query": "किस परिस्थितियों में श्रे",
+    "gold_id": "qa_1102",
+    "source_instruction": "When can Category B Offences not be compounded?",
+    "reviewed": false
+  },
+  {
+    "id": "test_002",
+    "lang": "Hinglish",
+    "query": "Section 376DA, jo Chapter 16 mein hai, usme 16 saal se kam umar ki lad",
+    "gold_id": "qa_11702",
+    "source_instruction": "What is Section 376DA in Chapter 16 about, regarding the 'Punishment for gang rape on a woman under sixteen years of age.'?",
+    "reviewed": false
+  },
+  {
+    "id": "test_003",
+    "lang": "Hindi",
+    "query": "क्या पाँच या अधिक लोगों की भीड़ में शामिल होना या उसमें रहना, जबकि उन्हें बिखरने का आदेश",
+    "gold_id": "qa_11454",
+    "source_instruction": "Explain Section 151 concerning knowingly joining or continuing in an assembly of five or more persons after it has been commanded to disperse.",
+    "reviewed": false
+  },
+  {
+    "id": "test_004",
+    "lang": "English",
+    "query": "If I disclose only a",
+    "gold_id": "qa_1269",
+    "source_instruction": "If a person declares only a part of his undisclosed income under the Scheme, then will he get immunity under the Scheme in respect of the part income declared?",
+    "reviewed": false
+  },
+  {
+    "id": "test_005",
+    "lang": "English",
+    "query": "I’m planning to file a cyber‑crime complaint under the IT Act 2000 involving a woman. What types of evidence should I collect to strengthen my case?",
+    "gold_id": "qa_11140",
+    "source_instruction": "What evidence should I gather to support my case of cyber crimes against women under the IT Act 2000?",
+    "reviewed": false
+  },
+  {
+    "id": "test_006",
+    "lang": "Hinglish",
+    "query": "Mujhe yeh jaanna hai ki jab koi adhikari apni duty mein ho aur uspar hamla kiya jaye, to",
+    "gold_id": "qa_11663",
+    "source_instruction": "What about assaulting a public servant in the discharge of their duty? Is that covered by any section?",
+    "reviewed": false
+  },
+  {
+    "id": "test_007",
+    "lang": "English",
+    "query": "Could you explain what the provisions of Article 280 in the Indian Constitution entail?",
+    "gold_id": "qa_427",
+    "source_instruction": "Article 280 of Indian Constitution",
+    "reviewed": false
+  },
+  {
+    "id": "test_008",
+    "lang": "Hinglish",
+    "query": "Mujhe yeh jaanna hai ki Indian Constitution ke Article 175 ke tehat judges ki appointment aur removal ka process kaise kaam karta hai?",
+    "gold_id": "qa_280",
+    "source_instruction": "Article 175 of Indian Constitution",
+    "reviewed": false
+  },
+  {
+    "id": "test_009",
+    "lang": "Hinglish",
+    "query": "Supreme Court ke Aadhaar case ke judgement ke legal implications kya hain?",
+    "gold_id": "qa_12002",
+    "source_instruction": "Could you analyze the legal implications of the Supreme Court's judgment in the Aadhaar case?",
+    "reviewed": false
+  },
+  {
+    "id": "test_010",
+    "lang": "English",
+    "query": "As a female victim of a cyber offence, am I allowed to file a civil claim in addition to pursuing criminal action under the Information Technology Act, 2000",
+    "gold_id": "qa_11189",
+    "source_instruction": "Can a woman pursue civil litigation in addition to criminal prosecution for cyber crime under the IT Act 2000?",
+    "reviewed": false
+  },
+  {
+    "id": "test_011",
+    "lang": "English",
+    "query": "What is the maximum penalty that can be imposed when a single charge is composed of several distinct offenses under Section 71?",
+    "gold_id": "qa_11365",
+    "source_instruction": "Can you explain the limit of punishment for an offense made up of several offenses according to Section 71?",
+    "reviewed": false
+  },
+  {
+    "id": "test_012",
+    "lang": "English",
+    "query": "Could you explain what the law defines as voyeurism under Section",
+    "gold_id": "qa_11666",
+    "source_instruction": "Tell me about the offense of 'Voyeurism' under Section 354C.",
+    "reviewed": false
+  },
+  {
+    "id": "test_013",
+    "lang": "English",
+    "query": "Is a deductor obligated to furnish a TDS certificate to the deductee when tax is withheld under Section 194‑IB?",
+    "gold_id": "qa_1156",
+    "source_instruction": "Whether the deductor is required to issue TDS certificates to the deductee under section 194-IB?",
+    "reviewed": false
+  },
+  {
+    "id": "test_014",
+    "lang": "English",
+    "query": "How is tax calculated on rental income that was initially unearned and later becomes actual income?",
+    "gold_id": "qa_1402",
+    "source_instruction": "What is the tax of treatment of unrealised rent which is subsequently realised?",
+    "reviewed": false
+  },
+  {
+    "id": "test_015",
+    "lang": "English",
+    "query": "Could someone outline the key features and provisions of India's Insolvency and Bankruptcy Code, 2016?",
+    "gold_id": "qa_11993",
+    "source_instruction": "What are the main provisions of the Insolvency and Bankruptcy Code, 2016?",
+    "reviewed": false
+  },
+  {
+    "id": "test_016",
+    "lang": "Hinglish",
+    "query": "Agar TDS ka appeal settle ho jaye ya arbitration withdraw ho jaye, to deductee",
+    "gold_id": "qa_605",
+    "source_instruction": "Where assessee settles TDS appeal or withdraws arbitration (against order u/s 201) as deductor of TDS, will credit of such tax be allowed to deductee?",
+    "reviewed": false
+  },
+  {
+    "id": "test_017",
+    "lang": "English",
+    "query": "Which kinds of property are eligible for exemption under Section 54F?",
+    "gold_id": "qa_1061",
+    "source_instruction": "What types of assets qualify for exemption under Section 54F?",
+    "reviewed": false
+  },
+  {
+    "id": "test_018",
+    "lang": "Hindi",
+    "query": "क्या मैं अपने पहले भुगतान किए",
+    "gold_id": "qa_604",
+    "source_instruction": "Whether credit for earlier taxes paid against disputed tax will be available against the payment to be made under Vivad se Vishwas?",
+    "reviewed": false
+  },
+  {
+    "id": "test_019",
+    "lang": "English",
+    "query": "Am I required to",
+    "gold_id": "qa_1216",
+    "source_instruction": "Who is supposed to pay Income-tax?",
+    "reviewed": false
+  },
+  {
+    "id": "test_020",
+    "lang": "English",
+    "query": "What amount of reward can an informant expect to receive if they qualify under both the 2018 Income Tax Informants Reward Scheme and the 2018 Benami Transactions Informants",
+    "gold_id": "qa_754",
+    "source_instruction": "What is the quantum of reward if the Informant is eligible for a reward under Income Tax Informants Reward Scheme 2018 and Benami Transactions Informants Reward Scheme 2018?",
+    "reviewed": false
+  },
+  {
+    "id": "test_021",
+    "lang": "Hinglish",
+    "query": "Bhai, kya aap bata sakte hain ki Indian Constitution ke Article 233A ke tahat kya provisions hain aur ye kaunse situations mein lagu hota hai?",
+    "gold_id": "qa_342",
+    "source_instruction": "Article 233A of Indian Constitution",
+    "reviewed": false
+  },
+  {
+    "id": "test_022",
+    "lang": "English",
+    "query": "Is it allowed to submit my income tax return without including my PAN number?",
+    "gold_id": "qa_1585",
+    "source_instruction": "Can I file my return of income without quoting PAN?",
+    "reviewed": false
+  }
+]
