@@ -26,9 +26,19 @@ LEGAL_SYSTEM_TEMPLATE = (
 )
 
 
-def build_context_block(candidates: List[Document]) -> str:
+def build_context_block(
+    candidates: List[Document],
+    document_context: str = "",
+    document_name: str = "Uploaded document",
+) -> str:
     """Build numbered legal references from retrieved LangChain documents."""
     references = []
+    if document_context:
+        references.append(
+            f"UPLOADED LEGAL DOCUMENT ({document_name}):\n"
+            f"{document_context[:8000]}\n"
+            "--- END UPLOADED LEGAL DOCUMENT ---\n"
+        )
     for index, candidate in enumerate(candidates, 1):
         metadata = candidate.metadata
         document_id = metadata.get("id", str(index))
@@ -53,6 +63,11 @@ def build_language_directive(detected_language: str) -> str:
             "The citizen has communicated in Hinglish (Hindi written in Roman / English alphabets).\n"
             "You MUST formulate your complete response in natural, respectful Hinglish that is easy for a common citizen to understand, "
             "while clearly citing exact statutory provisions, section numbers, and legal steps (e.g., 'Section 138 NI Act ke tehat legal notice bhejna padega').\n"
+        )
+    if detected_language == "English":
+        return (
+            "\n--- LANGUAGE DIRECTIVE (ENGLISH) ---\n"
+            "Formulate the complete response in clear, professional English.\n"
         )
     return ""
 

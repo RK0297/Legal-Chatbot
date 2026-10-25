@@ -7,6 +7,11 @@ class ChatRequest(BaseModel):
     document_id: Optional[str] = Field(None, description="Optional ID of attached document for focused legal analysis")
     top_k: Optional[int] = Field(5, ge=1, le=10, description="Number of legal documents to retrieve")
     enable_rerank: Optional[bool] = Field(True, description="Enable Cross-Encoder re-ranking")
+    document_context: Optional[str] = Field(None, max_length=15000)
+    document_name: Optional[str] = None
+    response_language: Optional[str] = Field("Auto", pattern="^(Auto|English|Hindi)$")
+    deep_search: bool = True
+    thinking_mode: bool = True
 
 class AgenticChatRequest(BaseModel):
     """Request body for the LangGraph legal chat endpoint."""
@@ -15,6 +20,11 @@ class AgenticChatRequest(BaseModel):
     conversation_id: Optional[str] = None
     top_k: int = Field(5, ge=1, le=10)
     enable_rerank: bool = True
+    document_context: Optional[str] = Field(None, max_length=15000)
+    document_name: Optional[str] = None
+    response_language: Optional[str] = Field("Auto", pattern="^(Auto|English|Hindi)$")
+    deep_search: bool = True
+    thinking_mode: bool = True
 
 class AgenticChatResponse(BaseModel):
     """Response body returned by the LangGraph legal chat endpoint."""

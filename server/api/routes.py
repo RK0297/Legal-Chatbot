@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Query, Depends, File, UploadFile, Form, Header, Request
 from fastapi.responses import StreamingResponse
 from datetime import datetime
+from io import BytesIO
 import json
 import uuid
 import os
@@ -115,6 +116,9 @@ async def chat(request: ChatRequest, rag: RAGService = Depends(get_rag_service))
             conversation_id=request.conversation_id,
             enable_rerank=request.enable_rerank if request.enable_rerank is not None else True,
             document_id=request.document_id,
+            document_context=request.document_context,
+            document_name=request.document_name,
+            response_language=request.response_language,
         )
         return ChatResponse(**result)
     except Exception as e:
@@ -133,6 +137,9 @@ async def chat_stream(request: ChatRequest, rag: RAGService = Depends(get_rag_se
                 conversation_id=request.conversation_id,
                 enable_rerank=request.enable_rerank if request.enable_rerank is not None else True,
                 document_id=request.document_id,
+                document_context=request.document_context,
+                document_name=request.document_name,
+                response_language=request.response_language,
             ):
                 yield f"data: {json.dumps(event)}\n\n"
 
@@ -184,8 +191,12 @@ async def agentic_chat(request: Request, body: AgenticChatRequest):
             "conversation_id": conversation_id,
             "timings": {},
             "mode": "low_confidence",
-            "top_k": body.top_k,
-            "enable_rerank": body.enable_rerank,
+            "top_k": body.top_k if body.deep_search else min(body.top_k, 3),
+            "enable_rerank": body.enable_rerank and body.deep_search,
+            "document_context": body.document_context or "",
+            "document_name": body.document_name or "Uploaded document",
+            "response_language": body.response_language or "Auto",
+            "thinking_mode": body.thinking_mode,
         },
         config={"configurable": {"thread_id": conversation_id}},
     )
@@ -218,6 +229,47 @@ async def agentic_chat(request: Request, body: AgenticChatRequest):
         reformulated_query=reformulation.get("reformulated_query"),
         timings=result.get("timings", {}),
     )
+
+@router.post("/upload", tags=["Documents"])
+async def upload_document_context(file: UploadFile = File(...)):
+    """Extract bounded text from a legal document without indexing or persisting it."""
+    filename = file.filename or "uploaded_document.txt"
+    suffix = Path(filename).suffix.lower()
+    if suffix not in {".pdf", ".txt", ".md", ".docx"}:
+        raise HTTPException(status_code=400, detail="Only .pdf, .txt, .md, and .docx files are allowed.")
+    file_bytes = await file.read()
+    if len(file_bytes) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Uploaded file exceeds the 10 MB limit.")
+    if not file_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    try:
+        if suffix in {".txt", ".md"}:
+            text = file_bytes.decode("utf-8", errors="replace")
+        elif suffix == ".pdf":
+            from pypdf import PdfReader
+            reader = PdfReader(BytesIO(file_bytes))
+            text = "\n".join(page.extract_text() or "" for page in reader.pages)
+        else:
+            try:
+                from docx import Document
+            except ImportError as exc:
+                raise HTTPException(status_code=415, detail="DOCX extraction is unavailable.") from exc
+            document = Document(BytesIO(file_bytes))
+            text = "\n".join(paragraph.text for paragraph in document.paragraphs)
+        text = text.strip()[:15000]
+        if not text:
+            raise HTTPException(status_code=400, detail="No readable text extracted from document.")
+        return {
+            "filename": filename,
+            "char_count": len(text),
+            "preview": text[:500],
+            "extracted_text": text,
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error("Document text extraction failed for %s: %s", filename, exc)
+        raise HTTPException(status_code=422, detail="Unable to extract readable text from document.")
 
 @router.get("/search", response_model=SearchResponse, tags=["Search"])
 @router.post("/search", response_model=SearchResponse, tags=["Search"])

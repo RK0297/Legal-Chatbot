@@ -26,6 +26,10 @@ class LegalGraphState(TypedDict):
     mode: str
     top_k: int
     enable_rerank: bool
+    document_context: str
+    document_name: str
+    response_language: str
+    thinking_mode: bool
 
 
 def build_legal_graph(
@@ -80,9 +84,13 @@ def build_legal_graph(
     def generate(state: LegalGraphState) -> dict:
         candidates = state["candidates"] if state["confident"] else []
         messages = legal_chat_prompt.format_messages(
-            context_block=build_context_block(candidates),
+            context_block=build_context_block(
+                candidates,
+                document_context=state.get("document_context", ""),
+                document_name=state.get("document_name", "Uploaded document"),
+            ),
             language_directive=build_language_directive(
-                state["reformulation"].get("detected_language", "English")
+                state.get("response_language") if state.get("response_language") in {"English", "Hindi"} else state["reformulation"].get("detected_language", "English")
             ),
             history=[],
             question=state["question"],

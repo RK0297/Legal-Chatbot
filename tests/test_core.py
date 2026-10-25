@@ -153,6 +153,7 @@ def test_web_ui_and_agentic_payload():
     ui = client.get("/")
     assert ui.status_code == 200
     assert "KANOON" in ui.text
+    assert "Cross-Encoder Rerank" not in ui.text
     info = client.get("/api/info")
     assert info.status_code == 200
     assert "service" in info.json()
@@ -166,6 +167,7 @@ def test_web_ui_and_agentic_payload():
 
     class FakeGraph:
         def invoke(self, state, config):
+            assert state["document_context"] == "Notice under Section 138."
             return {
                 **state,
                 "answer": "Section 138 applies.",
@@ -181,7 +183,22 @@ def test_web_ui_and_agentic_payload():
     app.state.legal_graph = FakeGraph()
     response = client.post(
         "/api/chat/agentic",
-        json={"query": "cheque bounce hone par kya case banta hai?"},
+        json={
+            "query": "cheque bounce hone par kya case banta hai?",
+            "document_context": "Notice under Section 138.",
+            "document_name": "notice.txt",
+        },
     )
     assert response.status_code == 200
     assert response.json()["reformulated_query"] == "Section 138 cheque dishonour"
+
+
+def test_document_context_upload():
+    client = TestClient(app)
+    response = client.post(
+        "/api/upload",
+        files={"file": ("notice.txt", b"Section 138 notice text.", "text/plain")},
+    )
+    assert response.status_code == 200
+    assert response.json()["filename"] == "notice.txt"
+    assert response.json()["extracted_text"] == "Section 138 notice text."

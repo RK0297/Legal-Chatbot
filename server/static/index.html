@@ -3,46 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0b1220">
-  <title>Kanoon AI | Indian Legal & Statute Assistant</title>
+  <title>KANOON | Indian Legal Research & Counsel</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <div class="brand"><div class="brand-mark">K</div><div><strong>KANOON AI</strong><span>Indian Legal & Statute Assistant</span></div></div>
-      <div class="status" id="statusBadge"><i></i><span>Checking indexed records...</span></div>
-      <button class="new-chat" id="newChat">＋ New Consultation</button>
-      <div class="sidebar-label">Saved Consultations</div>
+      <div class="brand"><div class="brand-mark">K</div><div><strong>KANOON</strong><span>Indian Legal Research &amp; Counsel</span></div></div>
+      <button class="new-chat" id="newChat">＋ New Matter</button>
+      <div class="sidebar-label">Recent Matters</div>
       <div class="threads" id="threads"></div>
-      <div class="controls">
-        <label class="control-row"><span>Agentic Deep Search</span><input id="agenticMode" type="checkbox" checked><b class="switch"></b></label>
-        <label class="control-row"><span>Cross-Encoder Rerank</span><input id="rerank" type="checkbox" checked><b class="switch"></b></label>
-        <label class="select-row"><span>Sources</span><select id="topK"><option>3</option><option selected>5</option><option>8</option></select></label>
+      <div class="language-pill" role="group" aria-label="Response language">
+        <button data-language="Auto" class="active">Auto</button><button data-language="English">English</button><button data-language="Hindi">हिन्दी</button>
       </div>
-      <div class="sidebar-foot">⚖ Information, not legal advice<br><span>© Kanoon AI</span></div>
+      <div class="sidebar-foot">⚖ Information, not legal advice</div>
     </aside>
     <main class="main">
-      <header class="topbar"><button class="menu" id="menu">☰</button><div><span class="eyebrow">INDIAN LAW • AI RESEARCH</span><h1 id="threadTitle">New consultation</h1></div><button class="theme" id="theme" aria-label="Toggle theme">☼</button></header>
+      <header class="topbar"><button class="menu" id="menu">☰</button><div><span class="eyebrow">PRIVATE COUNSEL WORKSPACE</span><h1 id="threadTitle">New matter</h1></div><button class="theme" id="theme" aria-label="Toggle theme">☼</button></header>
       <section class="conversation" id="conversation">
         <div class="welcome" id="welcome">
-          <div class="welcome-kicker">Your intelligent legal research companion</div>
-          <h2>Understand Indian law.<br><em>Make informed next steps.</em></h2>
-          <p>Ask a question in English, Hindi, or Hinglish. Kanoon searches 24,372 legal records and explains relevant statutes in plain language.</p>
+          <div class="welcome-kicker">Indian legal research, made clear</div>
+          <h2>Understand the issue.<br><em>Know your next step.</em></h2>
+          <p>Ask about Indian law, statutes, procedure, or share a legal document for careful analysis.</p>
           <div class="starter-grid">
             <button class="starter" data-query="Cheque bounce hone par kya case banta hai aur notice period kitna hai?"><b>₹</b><span><strong>Cheque Bounce</strong><small>NI Act Sec 138</small></span></button>
-            <button class="starter" data-query="FIR darj nahi ho rahi, police refusal par magistrate ke paas kaise jayein?"><b>⌕</b><span><strong>Police Refusing FIR</strong><small>Procedure & remedies</small></span></button>
-            <button class="starter" data-query="What are the grounds and procedure for getting anticipatory bail in India?"><b>◈</b><span><strong>Anticipatory Bail</strong><small>Grounds & procedure</small></span></button>
-            <button class="starter" data-query="Tenant kiraya nahi de raha aur ghar khali nahi kar raha, legal eviction process kya hai?"><b>⌂</b><span><strong>Tenant Eviction</strong><small>Rent & possession</small></span></button>
+            <button class="starter" data-query="FIR darj nahi ho rahi, police refusal par magistrate ke paas kaise jayein?"><b>⌕</b><span><strong>Police Refusing FIR</strong><small>Procedure &amp; remedies</small></span></button>
+            <button class="starter" data-query="What are the grounds and procedure for getting anticipatory bail in India?"><b>◈</b><span><strong>Anticipatory Bail</strong><small>Grounds &amp; procedure</small></span></button>
+            <button class="starter" data-query="Tenant kiraya nahi de raha aur ghar khali nahi kar raha, legal eviction process kya hai?"><b>⌂</b><span><strong>Tenant Eviction</strong><small>Rent &amp; possession</small></span></button>
             <button class="starter" data-query="How do I file a consumer court complaint for a defective product or unfair trade practice?"><b>✓</b><span><strong>Consumer Forum</strong><small>Defective products</small></span></button>
-            <button class="starter" data-query="Online bank UPI fraud hone par IT Act mein complaint aur recovery kaise karein?"><b>⚡</b><span><strong>Cyber Fraud</strong><small>IT Act & recovery</small></span></button>
+            <button class="starter" data-query="Online bank UPI fraud hone par IT Act mein complaint aur recovery kaise karein?"><b>⚡</b><span><strong>Cyber Fraud</strong><small>IT Act &amp; recovery</small></span></button>
           </div>
         </div>
         <div id="messages"></div>
       </section>
-      <form class="composer" id="composer"><textarea id="query" rows="1" placeholder="Ask a question about Indian law..." aria-label="Legal question"></textarea><button type="submit" id="send">↑</button><div class="composer-note">Kanoon can make mistakes. Verify important matters with a qualified advocate.</div></form>
+      <form class="composer" id="composer">
+        <div id="attachment" class="attachment" hidden></div>
+        <textarea id="query" rows="1" placeholder="Ask a question on Indian law, statutes, or upload a legal notice/contract..." aria-label="Legal question"></textarea>
+        <div class="composer-toolbar">
+          <input type="file" id="filePicker" accept=".pdf,.txt,.md,.docx" hidden>
+          <button type="button" class="tool-pill" id="attach">📎 Attach Document</button>
+          <button type="button" class="tool-pill active" id="thinking">✦ Thinking</button>
+          <button type="button" class="tool-pill active" id="deepSearch">⌕ Deep Search</button>
+          <button type="submit" id="send">Send ↑</button>
+        </div>
+      </form>
     </main>
   </div>
   <dialog id="sourceDialog"><button class="close" id="closeDialog">×</button><div id="sourceDetail"></div></dialog>

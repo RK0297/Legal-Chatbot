@@ -188,6 +188,9 @@ class RAGService:
         enable_rerank: bool = True,
         document_id: Optional[str] = None,
         retrieval_output: Optional[Dict] = None,
+        document_context: Optional[str] = None,
+        document_name: Optional[str] = None,
+        response_language: Optional[str] = "Auto",
     ) -> Dict:
         """Execute full Advanced Hybrid RAG query cycle with Groq Llama-70B."""
         if not conversation_id:
@@ -196,6 +199,13 @@ class RAGService:
 
         # Step 0: Check for user-attached document
         attached_doc = self.get_attached_document(document_id) if document_id else None
+        if document_context:
+            attached_doc = {
+                "title": document_name or "Uploaded document",
+                "doc_type": "Uploaded legal document",
+                "content": document_context[:8000],
+                "chunk_count": 1,
+            }
 
         # Step 1: Self-Query & Multi-Stage Hybrid Retrieval
         if retrieval_output is None:
@@ -206,6 +216,8 @@ class RAGService:
             self_query_ms = 0.0
         candidates = retrieval_output["candidates"]
         detected_lang = retrieval_output.get("detected_language", "English")
+        if response_language in {"English", "Hindi"}:
+            detected_lang = response_language
         confident, confidence_message = self.guardrails.assess_retrieval_confidence(candidates)
 
         # Step 2: Emergency Helpline Detection
@@ -326,6 +338,9 @@ class RAGService:
         conversation_id: Optional[str] = None,
         enable_rerank: bool = True,
         document_id: Optional[str] = None,
+        document_context: Optional[str] = None,
+        document_name: Optional[str] = None,
+        response_language: Optional[str] = "Auto",
     ) -> Generator[Dict, None, None]:
         """Stream conversational legal analysis token-by-token with Guardrails and Indic support.
 
@@ -341,6 +356,13 @@ class RAGService:
 
         # Step 0: Check for user-attached document
         attached_doc = self.get_attached_document(document_id) if document_id else None
+        if document_context:
+            attached_doc = {
+                "title": document_name or "Uploaded document",
+                "doc_type": "Uploaded legal document",
+                "content": document_context[:8000],
+                "chunk_count": 1,
+            }
 
         # Step 1: Self-Query & Multi-Stage Hybrid Retrieval
         retrieval_output = self.retrieve_context(query, top_k=top_k, enable_rerank=enable_rerank)
@@ -350,6 +372,8 @@ class RAGService:
         }
         candidates = retrieval_output["candidates"]
         detected_lang = retrieval_output.get("detected_language", "English")
+        if response_language in {"English", "Hindi"}:
+            detected_lang = response_language
         confident, confidence_message = self.guardrails.assess_retrieval_confidence(candidates)
 
         # Step 2: Emergency Detection
