@@ -36,7 +36,7 @@ def test_language_detection():
 def test_guardrails():
     guard = LegalGuardrails()
     assert guard.detect_emergency("someone committed cyber fraud")["category"] == "Cyber Crime & Financial Fraud"
-    confident, _ = guard.assess_retrieval_confidence([{"rerank_score": -1.0}])
+    confident, _ = guard.assess_retrieval_confidence([{"rerank_score": 1.0}])
     assert confident
     confident, message = guard.assess_retrieval_confidence([{"rerank_score": -3.0}])
     assert not confident

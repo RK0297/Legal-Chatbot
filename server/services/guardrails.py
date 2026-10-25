@@ -155,7 +155,7 @@ class LegalGuardrails:
         return True, None
 
     def assess_retrieval_confidence(self, candidates: List[Dict]) -> Tuple[bool, Optional[str]]:
-        threshold = float(__import__("os").getenv("RERANK_CONFIDENCE_THRESHOLD", "-2.0"))
+        threshold = float(__import__("os").getenv("RERANK_CONFIDENCE_THRESHOLD", "0.0"))
         if not candidates:
             return False, "No matching precedent was found in the indexed corpus."
         score = candidates[0].get("rerank_score")

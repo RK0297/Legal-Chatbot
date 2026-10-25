@@ -415,6 +415,7 @@ class RAGService:
             "detected_language": detected_lang,
             "attached_document": {"title": attached_doc["title"], "doc_type": attached_doc["doc_type"]} if attached_doc else None,
             "timestamp": datetime.now().isoformat(),
+            "timings": retrieval_timings,
         }
 
         # Step 5: Prompt Construction
