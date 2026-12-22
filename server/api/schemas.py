@@ -1,30 +1,17 @@
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict
 
-class ChatRequest(BaseModel):
-    query: str = Field(..., min_length=1, max_length=5000, description="User legal query")
-    conversation_id: Optional[str] = Field(None, description="Session ID for context continuation")
-    document_id: Optional[str] = Field(None, description="Optional ID of attached document for focused legal analysis")
-    top_k: Optional[int] = Field(5, ge=1, le=10, description="Number of legal documents to retrieve")
-    enable_rerank: Optional[bool] = Field(True, description="Enable Cross-Encoder re-ranking")
-    document_context: Optional[str] = Field(None, max_length=15000)
-    document_name: Optional[str] = None
-    response_language: Optional[str] = Field("Auto", pattern="^(Auto|English|Hindi)$")
-    deep_search: bool = True
-    thinking_mode: bool = True
-
 class AgenticChatRequest(BaseModel):
-    """Request body for the LangGraph legal chat endpoint."""
+    """Request body for the legal chat endpoint.
+
+    Retrieval depth and re-ranking are configuration, not per-request switches.
+    """
 
     query: str = Field(..., min_length=1, max_length=5000)
     conversation_id: Optional[str] = None
-    top_k: int = Field(5, ge=1, le=10)
-    enable_rerank: bool = True
     document_context: Optional[str] = Field(None, max_length=15000)
     document_name: Optional[str] = None
     response_language: Optional[str] = Field("Auto", pattern="^(Auto|English|Hindi)$")
-    deep_search: bool = True
-    thinking_mode: bool = True
 
 class AgenticChatResponse(BaseModel):
     """Response body returned by the LangGraph legal chat endpoint."""
@@ -39,27 +26,6 @@ class AgenticChatResponse(BaseModel):
     reformulated_query: Optional[str] = None
     timings: Dict[str, float]
     emergency_alert: Optional[Dict] = None
-
-class SourceItem(BaseModel):
-    title: str
-    source: str
-    category: str
-    url: str = ""
-    preview: str
-    retriever: Optional[str] = "hybrid"
-    score: Optional[float] = None
-
-class ChatResponse(BaseModel):
-    response: str
-    sources: List[SourceItem]
-    conversation_id: str
-    mode: str = "advanced_rag"
-    search_query: Optional[str] = None
-    similarity_score: Optional[float] = None
-    emergency_alert: Optional[Dict] = None
-    statutory_disclaimer: Optional[str] = None
-    timestamp: str
-    timings: Optional[Dict[str, float]] = None
 
 class HealthResponse(BaseModel):
     status: str
@@ -123,17 +89,3 @@ class EvaluateResponse(BaseModel):
     total_benchmark_cases: int
     aggregate_metrics: AggregateMetrics
     detailed_case_results: List[Dict]
-
-class DocumentUploadResponse(BaseModel):
-    status: str
-    filename: str
-    document_id: str
-    title: str
-    doc_type: str
-    total_pages: int
-    char_count: int
-    chunks_created: int
-    preview: Optional[str] = None
-    total_in_vector_db: int
-    total_in_bm25: int
-    timestamp: str

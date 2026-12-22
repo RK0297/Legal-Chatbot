@@ -175,6 +175,10 @@ class CrossEncoderReranker:
                 c = dict(candidate)
                 rrf_norm = float(candidate.get("rrf_score", 0.0)) / (max_rrf + 1e-9)
                 ce_norm = (score - min_ce) / (max_ce - min_ce + 1e-9)
+                # Keep the raw logit as its own field: the confidence gate needs a
+                # number that means the same thing across queries, and the min-max
+                # blend below is rescaled per query by construction.
+                c["cross_encoder_score"] = round(float(score), 4)
                 c["rerank_score"] = round(0.75 * rrf_norm + 0.25 * ce_norm, 4)
                 scored_candidates.append(c)
 

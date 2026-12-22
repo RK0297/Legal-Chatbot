@@ -10,14 +10,11 @@ from server.db.vector_store import VectorStore
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
+DEFAULT_RAW_PATH = Path("server/data/raw/legal_data_all.json")
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--reset", action="store_true")
-    args = parser.parse_args()
-    started = time.perf_counter()
-    raw_path = Path("server/data/raw/legal_data_all.json")
-    rows = json.loads(raw_path.read_text(encoding="utf-8"))
+
+def _load_rows(raw_path):
+    rows = json.loads(Path(raw_path).read_text(encoding="utf-8"))
     valid = []
     dropped = {}
     for row in rows:
@@ -29,9 +26,19 @@ def main() -> None:
             dropped["empty_answer"] = dropped.get("empty_answer", 0) + 1
         else:
             valid.append(row)
+    return rows, valid, dropped
 
-    store = VectorStore()
-    if args.reset:
+
+def build_all(store, bm25, raw_path=DEFAULT_RAW_PATH, reset=False):
+    """Index the raw corpus into ChromaDB and rebuild the BM25 index.
+
+    Shared by the CLI below and by server startup, so a fresh clone answers
+    questions instead of returning "no matching precedent" for everything.
+    """
+    started = time.perf_counter()
+    rows, valid, dropped = _load_rows(raw_path)
+
+    if reset:
         try:
             store.client.delete_collection(name=store.collection_name)
         except Exception:
@@ -79,19 +86,37 @@ def main() -> None:
         }
         for row in valid
     ]
-    bm25 = BM25Index()
     bm25.build_index(bm25_records)
-    elapsed = time.perf_counter() - started
-    device = str(getattr(store.embedding_model, "device", "unknown"))
-    print("json_rows", len(rows))
-    print("rows_dropped", sum(dropped.values()))
-    print("drop_reasons", json.dumps(dropped, sort_keys=True))
-    print("chroma_count", store.collection.count())
-    print("bm25_count", len(bm25.corpus_ids))
-    print("elapsed_seconds", elapsed)
-    print("embedding_device", device)
-    assert store.collection.count() == len(valid)
-    assert len(bm25.corpus_ids) == len(valid)
+
+    return {
+        "json_rows": len(rows),
+        "rows_dropped": sum(dropped.values()),
+        "drop_reasons": dropped,
+        "chroma_count": store.collection.count(),
+        "bm25_count": len(bm25.corpus_ids),
+        "elapsed_seconds": round(time.perf_counter() - started, 1),
+        "embedding_device": str(getattr(store.embedding_model, "device", "unknown")),
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--reset", action="store_true")
+    args = parser.parse_args()
+
+    store = VectorStore()
+    bm25 = BM25Index()
+    stats = build_all(store, bm25, reset=args.reset)
+
+    print("json_rows", stats["json_rows"])
+    print("rows_dropped", stats["rows_dropped"])
+    print("drop_reasons", json.dumps(stats["drop_reasons"], sort_keys=True))
+    print("chroma_count", stats["chroma_count"])
+    print("bm25_count", stats["bm25_count"])
+    print("elapsed_seconds", stats["elapsed_seconds"])
+    print("embedding_device", stats["embedding_device"])
+    assert stats["chroma_count"] == stats["json_rows"] - stats["rows_dropped"]
+    assert stats["bm25_count"] == stats["json_rows"] - stats["rows_dropped"]
 
 
 if __name__ == "__main__":

@@ -1,16 +1,12 @@
-from fastapi import APIRouter, HTTPException, Query, Depends, File, UploadFile, Form, Header, Request
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, HTTPException, Query, Depends, File, UploadFile, Header, Request
 from datetime import datetime
 from io import BytesIO
-import json
 import uuid
 import os
 import logging
 from typing import Optional
 from pathlib import Path
 from server.api.schemas import (
-    ChatRequest,
-    ChatResponse,
     HealthResponse,
     StatsResponse,
     BuildRequest,
@@ -18,7 +14,6 @@ from server.api.schemas import (
     DocumentResponse,
     EvaluateRequest,
     EvaluateResponse,
-    DocumentUploadResponse,
     AgenticChatRequest,
     AgenticChatResponse,
 )
@@ -28,8 +23,6 @@ from server.services.groq_service import GroqService
 from server.services.rag_service import RAGService
 from server.services.guardrails import BAR_COUNCIL_DISCLAIMER
 from server.evaluation.evaluator import RAGEvaluator
-from server.ingestion.document_parser import DocumentParser
-from server.ingestion.chunking import ContextEnrichedRecursiveChunker
 
 logger = logging.getLogger(__name__)
 
@@ -43,10 +36,11 @@ groq_service: Optional[GroqService] = None
 rag_service: Optional[RAGService] = None
 evaluator: Optional[RAGEvaluator] = None
 
-def get_rag_service() -> RAGService:
-    if not rag_service:
-        raise HTTPException(status_code=503, detail="RAG service is not initialized")
-    return rag_service
+
+def configured_top_k() -> int:
+    """Retrieval depth comes from config, not from the request."""
+    return int(os.getenv("TOP_K", "5"))
+
 
 def get_vector_store() -> VectorStore:
     if not vector_store:
@@ -72,22 +66,24 @@ def require_admin_key(x_api_key: Optional[str] = Header(None)) -> None:
 
 @router.get("/health", response_model=HealthResponse, tags=["Health"])
 async def health_check():
-    """Verify operational status of Vector DB, BM25 index, and Groq LLM service."""
+    """Verify operational status of the vector DB, the BM25 index, and Groq."""
     try:
         count = vector_store.collection.count() if vector_store else 0
         vdb_status = "healthy" if count > 0 else "empty"
-        
+
         is_groq_healthy = groq_service.check_health() if groq_service else False
         groq_status = "healthy" if is_groq_healthy else ("unconfigured" if not (groq_service and groq_service.is_configured()) else "unavailable")
         bm25_count = len(bm25_index.corpus_ids) if bm25_index else 0
+        # Report the index that actually exists, not the env flags that were asked for.
+        index_ready = count > 0 and bm25_count > 0
 
         return HealthResponse(
-            status="healthy" if (count > 0 and is_groq_healthy) else "degraded",
+            status="healthy" if (index_ready and is_groq_healthy) else "degraded",
             vector_database_status=vdb_status,
             vector_database_count=count,
             groq_status=groq_status,
             groq_model=groq_service.model if groq_service else os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b"),
-            hybrid_search_enabled=os.getenv("ENABLE_BM25", "true").lower() == "true" and os.getenv("ENABLE_RERANKER", "true").lower() == "true",
+            hybrid_search_enabled=index_ready,
             bm25_count=bm25_count,
             timestamp=datetime.now().isoformat(),
         )
@@ -105,59 +101,8 @@ async def get_stats(vdb: VectorStore = Depends(get_vector_store)):
         logger.error(f"Failed to fetch stats: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.post("/chat", response_model=ChatResponse, tags=["Chat"])
-async def chat(request: ChatRequest, rag: RAGService = Depends(get_rag_service)):
-    """Process legal query through Self-Querying, Hybrid Retrieval (BM25 + Dense + RRF + Cross-Encoder), and Groq Llama-70B."""
-    try:
-        logger.info(f"Received query: '{request.query[:80]}...' (doc_id={request.document_id})")
-        result = rag.query(
-            query=request.query,
-            top_k=request.top_k or 5,
-            conversation_id=request.conversation_id,
-            enable_rerank=request.enable_rerank if request.enable_rerank is not None else True,
-            document_id=request.document_id,
-            document_context=request.document_context,
-            document_name=request.document_name,
-            response_language=request.response_language,
-        )
-        return ChatResponse(**result)
-    except Exception as e:
-        logger.error(f"Chat processing error: {e}")
-        raise HTTPException(status_code=500, detail=f"Inference error: {str(e)}")
-
-@router.post("/chat/stream", tags=["Chat"])
-async def chat_stream(request: ChatRequest, rag: RAGService = Depends(get_rag_service)):
-    """Stream legal analysis token-by-token using Server-Sent Events (SSE)."""
-    try:
-        logger.info(f"Streaming query: '{request.query[:80]}...' (doc_id={request.document_id})")
-        def event_stream():
-            for event in rag.query_stream(
-                query=request.query,
-                top_k=request.top_k or 5,
-                conversation_id=request.conversation_id,
-                enable_rerank=request.enable_rerank if request.enable_rerank is not None else True,
-                document_id=request.document_id,
-                document_context=request.document_context,
-                document_name=request.document_name,
-                response_language=request.response_language,
-            ):
-                yield f"data: {json.dumps(event)}\n\n"
-
-        return StreamingResponse(
-            event_stream(),
-            media_type="text/event-stream",
-            headers={
-                "Cache-Control": "no-cache",
-                "Connection": "keep-alive",
-                "X-Accel-Buffering": "no",
-            },
-        )
-    except Exception as e:
-        logger.error(f"Streaming chat error: {e}")
-        raise HTTPException(status_code=500, detail=f"Streaming error: {str(e)}")
-
-@router.post("/chat/agentic", response_model=AgenticChatResponse, tags=["Chat"])
-async def agentic_chat(request: Request, body: AgenticChatRequest):
+@router.post("/chat", response_model=AgenticChatResponse, tags=["Chat"])
+async def chat(request: Request, body: AgenticChatRequest):
     """Run the LangGraph legal retrieval and generation workflow."""
     rag = getattr(request.app.state, "rag_service", None)
     legal_graph = getattr(request.app.state, "legal_graph", None)
@@ -183,6 +128,7 @@ async def agentic_chat(request: Request, body: AgenticChatRequest):
     result = legal_graph.invoke(
         {
             "question": body.query,
+            "search_query": "",
             "candidates": [],
             "reformulation": {},
             "confident": False,
@@ -191,12 +137,11 @@ async def agentic_chat(request: Request, body: AgenticChatRequest):
             "conversation_id": conversation_id,
             "timings": {},
             "mode": "low_confidence",
-            "top_k": body.top_k if body.deep_search else min(body.top_k, 3),
-            "enable_rerank": body.enable_rerank and body.deep_search,
+            "top_k": configured_top_k(),
+            "enable_rerank": True,
             "document_context": body.document_context or "",
             "document_name": body.document_name or "Uploaded document",
             "response_language": body.response_language or "Auto",
-            "thinking_mode": body.thinking_mode,
         },
         config={"configurable": {"thread_id": conversation_id}},
     )
@@ -216,6 +161,7 @@ async def agentic_chat(request: Request, body: AgenticChatRequest):
             "score": metadata.get("rerank_score") or metadata.get("rrf_score"),
             "rrf_score": metadata.get("rrf_score"),
             "rerank_score": metadata.get("rerank_score"),
+            "cross_encoder_score": metadata.get("cross_encoder_score"),
         })
     reformulation = result.get("reformulation", {})
     return AgenticChatResponse(
@@ -397,67 +343,3 @@ async def run_evaluation(
     except Exception as e:
         logger.error(f"Evaluation benchmark failed: {e}")
         raise HTTPException(status_code=500, detail=f"Evaluation execution failure: {str(e)}")
-
-@router.post("/documents/upload", response_model=DocumentUploadResponse, tags=["Documents"])
-async def upload_document(
-    file: UploadFile = File(..., description="Legal PDF, TXT, or MD document"),
-    category: str = Form("User Upload", description="Legal domain category"),
-    vdb: VectorStore = Depends(get_vector_store),
-    hybrid: HybridSearchEngine = Depends(get_hybrid_search),
-):
-    """Dynamically parse, chunk, and index legal brief, FIR, contract, or petition (PDF/TXT/MD)."""
-    try:
-        filename = file.filename or "uploaded_document.txt"
-        if Path(filename).suffix.lower() not in {".pdf", ".txt", ".md"}:
-            raise HTTPException(status_code=400, detail="Only .pdf, .txt, and .md files are allowed.")
-        file_bytes = await file.read()
-        if len(file_bytes) > 10 * 1024 * 1024:
-            raise HTTPException(status_code=413, detail="Uploaded file exceeds the 10 MB limit.")
-        if not file_bytes:
-            raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-
-        # 1. Parse document text
-        parsed = DocumentParser.parse_file(file_bytes, filename)
-
-        # 2. Generate unique doc_id
-        doc_id = f"doc_{uuid.uuid4().hex[:8]}"
-
-        # 3. Chunk text with context enrichment
-        chunker = ContextEnrichedRecursiveChunker()
-        chunks = chunker.chunk_raw_document(
-            doc_id=doc_id,
-            title=parsed["title"],
-            text=parsed["text"],
-            doc_type=parsed["doc_type"],
-            category=category,
-        )
-
-        if not chunks:
-            raise HTTPException(status_code=400, detail="No readable text extracted from document.")
-
-        # 4. Insert into Vector DB (ChromaDB)
-        vdb.add_chunks(chunks)
-
-        # 5. Append to BM25 sparse index
-        hybrid.bm25_index.add_records(chunks)
-
-        logger.info(f"Successfully processed and indexed uploaded document '{filename}' ({len(chunks)} chunks).")
-        return DocumentUploadResponse(
-            status="success",
-            filename=filename,
-            document_id=doc_id,
-            title=parsed["title"],
-            doc_type=parsed["doc_type"],
-            total_pages=parsed["page_count"],
-            char_count=parsed["char_count"],
-            chunks_created=len(chunks),
-            preview=parsed["text"][:300] + ("..." if len(parsed["text"]) > 300 else ""),
-            total_in_vector_db=vdb.collection.count(),
-            total_in_bm25=len(hybrid.bm25_index.corpus_ids),
-            timestamp=datetime.now().isoformat(),
-        )
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Document upload and indexing failed for {file.filename}: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to process and index document: {str(e)}")

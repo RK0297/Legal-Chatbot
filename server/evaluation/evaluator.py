@@ -1,5 +1,5 @@
 """End-to-end RAG Evaluation Benchmark Runner for Kanoon Legal Assistant."""
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 import logging
 from datetime import datetime
 
@@ -47,9 +47,17 @@ SMOKE_BENCHMARK = [
 class RAGEvaluator:
     """Runs automated retrieval and generation evaluations against benchmark test suites."""
 
-    def __init__(self, rag_service: RAGService, llm_judge: Optional[LLMJudge] = None):
+    def __init__(
+        self,
+        rag_service: RAGService,
+        llm_judge: Optional[LLMJudge] = None,
+        answer_fn: Optional[Callable[[str], str]] = None,
+    ):
         self.rag_service = rag_service
         self.llm_judge = llm_judge or LLMJudge(groq_service=rag_service.groq_service)
+        # Generation is scored through the same graph the API serves; without it
+        # only the retrieval metrics run.
+        self.answer_fn = answer_fn
 
     def evaluate_benchmark(
         self,
@@ -74,21 +82,13 @@ class RAGEvaluator:
             expected = case.get("expected_ids", [])
             all_expected_ids.append(expected)
 
-            # Execute RAG query
+            # Execute retrieval
             retrieval_debug = self.rag_service.retrieve_context(question, top_k=top_k)
-            query_res = self.rag_service.query(
-                query=question, top_k=top_k, retrieval_output=retrieval_debug
-            )
-            retrieved_sources = query_res.get("sources", [])
-            
-            # Extract retrieved doc IDs
-            retrieved_ids = []
-            for src in retrieved_sources:
-                # Preview or title may contain ID
-                retrieved_ids.append(src.get("title", ""))
+            candidates = retrieval_debug.get("candidates", [])
+            answer = self.answer_fn(question) if self.answer_fn else None
 
-            # Also check candidate IDs from retrieval
-            candidate_ids = [c.get("id", "") for c in retrieval_debug.get("candidates", [])]
+            # Extract retrieved doc IDs
+            candidate_ids = [c.get("id", "") for c in candidates]
             all_retrieved_ids.append(candidate_ids)
 
             # Compute per-query IR metrics
@@ -101,16 +101,18 @@ class RAGEvaluator:
             faith_result = {"score": 1.0, "reasoning": "Skipped"}
             rel_result = {"score": 1.0, "reasoning": "Skipped"}
 
-            if evaluate_generation and self.rag_service.groq_service.is_configured():
-                combined_context = "\n".join([s.get("preview", "") for s in retrieved_sources])
+            if evaluate_generation and answer and self.rag_service.groq_service.is_configured():
+                combined_context = "\n".join(
+                    str(c.get("content", ""))[:2000] for c in candidates
+                )
                 faith_result = self.llm_judge.evaluate_faithfulness(
                     question=question,
                     context=combined_context,
-                    answer=query_res["response"],
+                    answer=answer,
                 )
                 rel_result = self.llm_judge.evaluate_answer_relevance(
                     question=question,
-                    answer=query_res["response"],
+                    answer=answer,
                 )
                 faithfulness_scores.append(faith_result["score"])
                 relevance_scores.append(rel_result["score"])
@@ -120,6 +122,7 @@ class RAGEvaluator:
                 "question": question,
                 "expected_ids": expected,
                 "retrieved_ids": candidate_ids,
+                "answer": answer,
                 "recall_at_3": r_at_3,
                 "recall_at_5": r_at_5,
                 "precision_at_3": p_at_3,

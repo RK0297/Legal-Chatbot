@@ -1,4 +1,5 @@
 """Indian Legal Guardrails and Bar Council of India Compliance Engine."""
+import os
 import re
 from typing import Dict, List, Optional, Tuple
 
@@ -81,8 +82,8 @@ EMERGENCY_CATALOG = [
 class LegalGuardrails:
     """Enforces Bar Council compliance, confidence gating, and emergency distress detection."""
 
-    def __init__(self, relevance_threshold: float = 0.35):
-        self.relevance_threshold = relevance_threshold
+    def __init__(self) -> None:
+        """The confidence threshold is read from the environment at check time."""
 
     def detect_emergency(self, query: str) -> Optional[Dict]:
         """Detect urgent distress keywords and return actionable emergency helplines."""
@@ -108,63 +109,28 @@ class LegalGuardrails:
         banner += "\n---\n\n"
         return banner
 
-    def evaluate_confidence(
-        self, candidates: List[Dict], threshold: Optional[float] = None
-    ) -> Tuple[bool, Optional[str]]:
-        """Evaluate whether retrieved legal precedents meet the confidence threshold.
-
-        Returns:
-            Tuple of (is_confident: bool, refusal_advisory: Optional[str])
-        """
-        active_threshold = threshold if threshold is not None else self.relevance_threshold
-
-        if not candidates:
-            refusal = (
-                "⚠️ **Statutory Precedent Advisory:**\n\n"
-                "I was unable to locate verified statutory provisions or judicial precedents in the Indian Law corpus "
-                "closely matching the specific facts of your query.\n\n"
-                "Under Bar Council of India guidelines, generating speculative or unverified legal counsel carries serious "
-                "risk of prejudice. I recommend:\n"
-                "1. Consulting an enrolled Advocate or legal counsel specializing in this domain.\n"
-                "2. Visiting your nearest District Legal Services Authority (DLSA) or contacting NALSA (`15100`) for free legal guidance.\n"
-                "3. Rephrasing your question with specific legal terms, acts, or factual circumstances."
-            )
-            return False, refusal
-
-        # Check candidate scores
-        top_score = 0.0
-        c0 = candidates[0]
-        if "rerank_score" in c0:
-            top_score = c0["rerank_score"]
-            # Cross-encoder logits: positive values indicate strong relevance
-            is_confident = top_score > -2.0
-        elif "similarity" in c0:
-            top_score = c0["similarity"]
-            is_confident = top_score >= active_threshold
-        else:
-            is_confident = True
-
-        if not is_confident:
-            refusal = (
-                "⚠️ **Low Confidence Relevance Warning:**\n\n"
-                f"The closest statutory precedent in the database scored below our confidence threshold ({top_score:.3f} vs {active_threshold:.3f}). "
-                "While general legal principles may apply, specific statutory applicability must be verified by an advocate before initiating litigation."
-            )
-            return False, refusal
-
-        return True, None
-
     def assess_retrieval_confidence(self, candidates: List[Dict]) -> Tuple[bool, Optional[str]]:
-        threshold = float(__import__("os").getenv("RERANK_CONFIDENCE_THRESHOLD", "0.0"))
+        """Gate on the raw cross-encoder logit of the best candidate.
+
+        The cross-encoder emits an unbounded logit: clearly relevant pairs score
+        positive, clearly irrelevant pairs score negative, and 0.0 is the model's
+        own decision boundary. That is a comparable number across queries, unlike
+        a per-query min-max blend, so it is the only signal used here. One
+        threshold, read from env, is the whole policy.
+        """
+        threshold = float(os.getenv("RERANK_CONFIDENCE_THRESHOLD", "0.0"))
         if not candidates:
             return False, "No matching precedent was found in the indexed corpus."
-        score = candidates[0].get("rerank_score")
+        score = candidates[0].get("cross_encoder_score")
         if score is None:
-            return False, "No calibrated reranker score was available for the retrieved precedent."
+            return False, (
+                "The cross-encoder did not score the retrieved precedents, so retrieval "
+                "confidence could not be established."
+            )
         if float(score) < threshold:
             return False, (
                 f"No matching precedent met the confidence threshold "
-                f"({float(score):.3f} < {threshold:.3f})."
+                f"(cross-encoder logit {float(score):.3f} < {threshold:.3f})."
             )
         return True, None
 

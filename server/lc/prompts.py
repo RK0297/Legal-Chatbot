@@ -79,3 +79,25 @@ legal_chat_prompt = ChatPromptTemplate.from_messages(
         HumanMessagePromptTemplate.from_template("{question}"),
     ]
 )
+
+REWRITE_SYSTEM_TEMPLATE = (
+    "You rewrite a citizen's legal question into a short statute-focused search query "
+    "for a corpus of Indian law.\n"
+    "Keep the original facts and any Act names, section numbers or legal terms.\n"
+    "Reply with the search query only: one line, 5 to 15 words, no quotes, no explanation."
+)
+
+
+def build_rewrite_prompt(question: str, retrieved_titles: List[str]) -> List[dict]:
+    """Build the messages that ask for a second, different search query."""
+    hint = ""
+    if retrieved_titles:
+        hint = (
+            "\n\nThe previous search returned the passages below, which did not match "
+            "closely enough. Use them only as a hint about the legal vocabulary this "
+            "corpus uses:\n- " + "\n- ".join(retrieved_titles)
+        )
+    return [
+        {"role": "system", "content": REWRITE_SYSTEM_TEMPLATE},
+        {"role": "user", "content": f"Question: {question}{hint}"},
+    ]

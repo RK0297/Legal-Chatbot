@@ -3,6 +3,7 @@ import logging
 import os
 import sys
 import sqlite3
+import uuid
 from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI
@@ -67,6 +68,35 @@ async def lifespan(app: FastAPI):
         persist_path=BM25_INDEX_DIR / "bm25_store.pkl"
     )
 
+    # 2b. Build the legal index when it is missing, so a fresh clone can answer.
+    if os.getenv("AUTO_BUILD_INDEX", "true").lower() == "true":
+        chroma_count = routes.vector_store.collection.count()
+        if chroma_count == 0 or not routes.bm25_index.corpus_ids:
+            logger.warning(
+                "Legal index is incomplete (chroma=%d, bm25=%d). Building it from "
+                "server/data/raw/legal_data_all.json now; this embeds the whole corpus "
+                "and can take several minutes on CPU.",
+                chroma_count,
+                len(routes.bm25_index.corpus_ids),
+            )
+            from server.scripts.build_index import build_all
+
+            try:
+                logger.info(
+                    "Index build finished: %s",
+                    build_all(
+                        routes.vector_store,
+                        routes.bm25_index,
+                        raw_path=REPO_ROOT / "server" / "data" / "raw" / "legal_data_all.json",
+                    ),
+                )
+            except Exception as exc:
+                logger.error(
+                    "Could not build the legal index (%s). The API will start with an "
+                    "empty index and every question will report no matching precedent.",
+                    exc,
+                )
+
     # 3. Initialize Cross-Encoder Re-ranker
     enable_rerank = os.getenv("ENABLE_RERANKER", "true").lower() == "true"
     reranker = CrossEncoderReranker(
@@ -90,18 +120,12 @@ async def lifespan(app: FastAPI):
     # 6. Initialize Self-Querying Legal Reformulation Service
     self_query_service = SelfQueryService(groq_service=routes.groq_service)
 
-    # 7. Initialize Advanced RAGService
+    # 7. Initialize the RAG retrieval service (the single pipeline lives in the graph)
     routes.rag_service = RAGService(
         vector_store=routes.vector_store,
         groq_service=routes.groq_service,
         hybrid_search_engine=routes.hybrid_search,
         self_query_service=self_query_service,
-        relevance_threshold=float(os.getenv("RELEVANCE_THRESHOLD", "0.35")),
-    )
-
-    # 8. Initialize RAG Benchmark Evaluator
-    routes.evaluator = RAGEvaluator(
-        rag_service=routes.rag_service
     )
 
     try:
@@ -124,7 +148,35 @@ async def lifespan(app: FastAPI):
         checkpointer,
     )
     app.state.rag_service = routes.rag_service
-    
+
+    # 8. Initialize the benchmark evaluator, scoring generation through the same
+    #    graph the API serves so the numbers describe the shipped pipeline.
+    def graph_answer(question: str) -> str:
+        thread_id = f"eval-{uuid.uuid4().hex}"
+        result = app.state.legal_graph.invoke(
+            {
+                "question": question,
+                "search_query": "",
+                "candidates": [],
+                "reformulation": {},
+                "confident": False,
+                "rewrite_count": 0,
+                "answer": "",
+                "conversation_id": thread_id,
+                "timings": {},
+                "mode": "low_confidence",
+                "top_k": int(os.getenv("TOP_K", "5")),
+                "enable_rerank": True,
+                "document_context": "",
+                "document_name": "Uploaded document",
+                "response_language": "Auto",
+            },
+            config={"configurable": {"thread_id": thread_id}},
+        )
+        return result.get("answer", "")
+
+    routes.evaluator = RAGEvaluator(rag_service=routes.rag_service, answer_fn=graph_answer)
+
     logger.info("All Advanced RAG components, Hybrid Search, and Evaluator successfully initialized.")
     yield
     checkpoint_conn = getattr(app.state, "langgraph_checkpoint_conn", None)
