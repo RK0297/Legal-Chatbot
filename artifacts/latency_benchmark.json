@@ -1,0 +1,151 @@
+{
+  "seed": 42,
+  "cache_entries_initial": 198,
+  "candidate_threshold": 0.6,
+  "verifier_threshold": 0.1,
+  "verifier_model": "cross-encoder/nli-deberta-v3-xsmall",
+  "router_threshold": 0.5,
+  "router_temperature": 1.294052,
+  "paraphrase_hit_pool_size": 30,
+  "near_miss_reject_pool_size": 89,
+  "part_a_components": {
+    "novel_short_circuit_count": 99,
+    "novel_total_count": 100,
+    "novel_short_circuit_rate_pct": 99.0,
+    "stage1_fast_miss_cache_lookup": {
+      "count": 100,
+      "mean_ms": 85.18,
+      "p50_ms": 61.38,
+      "p95_ms": 168.02,
+      "p99_ms": 184.67,
+      "min_ms": 39.37,
+      "max_ms": 277.74
+    },
+    "two_stage_cache_hit_lookup": {
+      "count": 50,
+      "mean_ms": 59.17,
+      "p50_ms": 57.97,
+      "p95_ms": 69.97,
+      "p99_ms": 81.01,
+      "min_ms": 48.09,
+      "max_ms": 84.91
+    },
+    "two_stage_near_miss_reject_lookup": {
+      "count": 50,
+      "mean_ms": 98.28,
+      "p50_ms": 59.64,
+      "p95_ms": 290.51,
+      "p99_ms": 303.58,
+      "min_ms": 50.89,
+      "max_ms": 312.76
+    },
+    "int8_router_route": {
+      "count": 100,
+      "mean_ms": 43.27,
+      "p50_ms": 22.44,
+      "p95_ms": 184.7,
+      "p99_ms": 230.96,
+      "min_ms": 9.85,
+      "max_ms": 233.79
+    }
+  },
+  "part_b_e2e_proxy_overhead_ms": {
+    "cache_hit": {
+      "count": 25,
+      "mean_ms": 278.81,
+      "p50_ms": 277.23,
+      "p95_ms": 302.7,
+      "p99_ms": 344.45,
+      "min_ms": 223.96,
+      "max_ms": 357.48
+    },
+    "novel_miss_routed": {
+      "count": 65,
+      "mean_ms": 196.36,
+      "p50_ms": 138.27,
+      "p95_ms": 375.92,
+      "p99_ms": 392.58,
+      "min_ms": 97.07,
+      "max_ms": 404.0
+    },
+    "near_miss_routed": {
+      "count": 10,
+      "mean_ms": 341.5,
+      "p50_ms": 331.81,
+      "p95_ms": 369.69,
+      "p99_ms": 370.39,
+      "min_ms": 314.56,
+      "max_ms": 370.57
+    },
+    "overall_mixed": {
+      "count": 100,
+      "mean_ms": 231.49,
+      "p50_ms": 258.1,
+      "p95_ms": 370.73,
+      "p99_ms": 386.33,
+      "min_ms": 97.07,
+      "max_ms": 404.0
+    }
+  },
+  "part_b_e2e_http_roundtrip_ms": {
+    "cache_hit": {
+      "count": 25,
+      "mean_ms": 288.8,
+      "p50_ms": 287.82,
+      "p95_ms": 312.35,
+      "p99_ms": 353.56,
+      "min_ms": 231.67,
+      "max_ms": 366.42
+    },
+    "novel_miss_routed": {
+      "count": 65,
+      "mean_ms": 308.51,
+      "p50_ms": 223.89,
+      "p95_ms": 563.87,
+      "p99_ms": 578.29,
+      "min_ms": 166.66,
+      "max_ms": 585.58
+    },
+    "near_miss_routed": {
+      "count": 10,
+      "mean_ms": 416.07,
+      "p50_ms": 405.54,
+      "p95_ms": 445.11,
+      "p99_ms": 445.7,
+      "min_ms": 385.45,
+      "max_ms": 445.85
+    },
+    "overall_mixed": {
+      "count": 100,
+      "mean_ms": 314.34,
+      "p50_ms": 283.88,
+      "p95_ms": 558.09,
+      "p99_ms": 574.31,
+      "min_ms": 166.66,
+      "max_ms": 585.58
+    }
+  },
+  "part_b_group_cache_hits": {
+    "cache_hit": 25,
+    "novel_miss_routed": 0,
+    "near_miss_routed": 0
+  },
+  "part_b_observed_tiers": {
+    "cache": 25,
+    "weak": 35,
+    "strong": 40
+  },
+  "part_b_metrics_response": {
+    "total_requests": 100,
+    "cache_hits": 25,
+    "cache_hit_rate": 0.25,
+    "weak_routes": 35,
+    "strong_routes": 40,
+    "avg_proxy_overhead_ms": 231.48940699873492,
+    "avg_upstream_latency_ms": 0.8587920002173632,
+    "total_cost_usd": 0.0017039999999999994,
+    "total_baseline_cost_usd": 0.0031172000000000036,
+    "total_savings_usd": 0.0014132000000000042,
+    "savings_pct": 45.335557551648996
+  }
+}

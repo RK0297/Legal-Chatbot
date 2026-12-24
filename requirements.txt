@@ -1,0 +1,24 @@
+# API & config
+fastapi>=0.115.0,<1.0
+uvicorn[standard]>=0.30.0,<1.0
+pydantic-settings>=2.4.0,<3.0
+httpx>=0.27.0,<1.0
+
+# ML & Transformers
+torch>=2.3.0
+transformers>=4.44.0
+datasets>=2.20.0
+scikit-learn>=1.5.0
+numpy>=1.26.0,<3.0
+
+# Data & evaluation
+pandas>=2.2.0
+pyarrow>=16.0.0
+matplotlib>=3.9.0
+
+# Semantic cache & embeddings
+chromadb>=0.5.20
+sentence-transformers>=3.0.0
+
+# Testing
+pytest>=8.3.0

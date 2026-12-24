@@ -1,0 +1,15 @@
+{
+  "base_model": "distilbert-base-uncased",
+  "max_length": 256,
+  "temperature": 1.294052,
+  "best_val_auroc": 0.725253,
+  "best_val_acc": 0.665403,
+  "val_ece_before": 0.052347,
+  "val_ece_after": 0.033579,
+  "fp32_size_mb": 255.4482,
+  "int8_size_mb": 132.2874,
+  "fp32_ms_per_prompt": 36.4965,
+  "int8_ms_per_prompt": 24.9223,
+  "int8_mean_prob_diff": 0.035822,
+  "is_smoke_test": false
+}

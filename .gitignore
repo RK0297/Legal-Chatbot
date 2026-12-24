@@ -1,0 +1,33 @@
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE folders
+.vscode/
+.idea/
+
+# Environment variables
+.env
+
+# Datasets
+data/*.parquet
+data/*.json
+data/*.csv
+
+# Model artifacts & weights
+artifacts/router_model/
+artifacts/*.pt
+artifacts/*.bin
+artifacts/*.safetensors
+!artifacts/*.png
+!artifacts/*.json
+
+# Databases & persistence
+*.db
+*.sqlite3
+chroma_db/
