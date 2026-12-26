@@ -2,6 +2,8 @@
 
 A FastAPI proxy exposing an **OpenAI-style `/v1/chat/completions` subset** that combines a **scoped, two-stage semantic cache** (ChromaDB + bidirectional NLI cross-encoder) with a **calibrated, INT8-quantized PyTorch difficulty router** (`DistilBERT`) to trade off inference cost, latency, and quality.
 
+Read the full write-up in the **[Technical Explanation Report (PDF)](docs/routegate_technical_report.pdf)**.
+
 > **API Compatibility Scope:** Supports the core non-streaming `/v1/chat/completions` subset (`model`, `messages`, `temperature`, `max_tokens`, plus optional RouteGate fields `router_threshold`, `cache_threshold`, `bypass_cache`). Does **not** implement SSE streaming, tool/function calling, `response_format`, `n`/`stop`/`top_p`, and returns zeroed `usage` token counts on cache hits. Passing any `model != "auto"` bypasses the router and forwards directly to OpenRouter (`tier="direct"`, `p_hard=null`).
 
 ## Architecture
