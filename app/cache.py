@@ -100,126 +100,177 @@ class SemanticCache:
         return " ".join(prompt.split())
 
     @classmethod
-    def _prompt_id(cls, prompt: str) -> str:
+    def _prompt_id(cls, prompt: str, scope: str = "default") -> str:
         normalized = cls._normalize_prompt(prompt)
-        return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+        return hashlib.sha256(f"{scope}::{normalized}".encode("utf-8")).hexdigest()
 
     def embed(self, text: str) -> list[float]:
         normalized = self._normalize_prompt(text)
         vector = self.encoder.encode(normalized, normalize_embeddings=True)
         return [float(x) for x in vector.tolist()]
 
-    def verify_equivalence(self, cached_prompt: str, query_prompt: str) -> float:
-        """Score mutual equivalence in [0.0, 1.0] using the Stage-2 Cross-Encoder."""
+    def verify_equivalence_batch(
+        self, cached_prompts: list[str], query_prompt: str
+    ) -> list[float]:
+        """Score mutual equivalence in [0.0, 1.0] for multiple candidates in one batch."""
         if self.verifier is None:
             raise RuntimeError("Verifier is not loaded (use_verifier=False).")
+        if not cached_prompts:
+            return []
 
-        norm_cached = self._normalize_prompt(cached_prompt)
         norm_query = self._normalize_prompt(query_prompt)
 
         if self._entailment_idx is not None:
-            # Bidirectional NLI entailment: min(P_entail(A -> B), P_entail(B -> A))
+            # Bidirectional NLI entailment: 2 * K pairs in one Cross-Encoder call.
+            pairs: list[tuple[str, str]] = []
+            for cached_prompt in cached_prompts:
+                norm_cached = self._normalize_prompt(cached_prompt)
+                pairs.append((norm_cached, norm_query))
+                pairs.append((norm_query, norm_cached))
+
             logits = np.asarray(
-                self.verifier.predict(
-                    [(norm_cached, norm_query), (norm_query, norm_cached)],
-                    apply_softmax=False,
-                ),
+                self.verifier.predict(pairs, apply_softmax=False),
                 dtype=np.float64,
             )
             probs = _softmax(logits)
-            score = min(
-                float(probs[0, self._entailment_idx]),
-                float(probs[1, self._entailment_idx]),
-            )
-            return max(0.0, min(1.0, score))
+            scores: list[float] = []
+            for idx in range(len(cached_prompts)):
+                score = min(
+                    float(probs[2 * idx, self._entailment_idx]),
+                    float(probs[2 * idx + 1, self._entailment_idx]),
+                )
+                scores.append(max(0.0, min(1.0, score)))
+            return scores
 
+        pairs = [
+            (self._normalize_prompt(cached_prompt), norm_query)
+            for cached_prompt in cached_prompts
+        ]
         raw = np.asarray(
-            self.verifier.predict([(norm_cached, norm_query)], apply_softmax=False),
+            self.verifier.predict(pairs, apply_softmax=False),
             dtype=np.float64,
         )
+        scores = []
         if raw.ndim == 2 and raw.shape[1] > 1:
-            score = float(_softmax(raw)[0, -1])
+            probs = _softmax(raw)
+            for idx in range(len(cached_prompts)):
+                scores.append(max(0.0, min(1.0, float(probs[idx, -1]))))
         else:
-            val = float(raw.reshape(-1)[0])
-            score = val if (0.0 <= val <= 1.0) else float(_sigmoid(np.array(val)))
-        return max(0.0, min(1.0, score))
+            vals = raw.reshape(-1)
+            for val in vals:
+                fval = float(val)
+                score = fval if (0.0 <= fval <= 1.0) else float(_sigmoid(np.array(fval)))
+                scores.append(max(0.0, min(1.0, score)))
+        return scores
 
-    def lookup(self, prompt: str, threshold: float | None = None) -> CacheResult:
+    def verify_equivalence(self, cached_prompt: str, query_prompt: str) -> float:
+        """Score mutual equivalence in [0.0, 1.0] using the Stage-2 Cross-Encoder."""
+        return self.verify_equivalence_batch([cached_prompt], query_prompt)[0]
+
+    def lookup(
+        self,
+        prompt: str,
+        threshold: float | None = None,
+        scope: str = "default",
+        top_k: int = 3,
+    ) -> CacheResult:
         t0 = time.perf_counter()
         active_threshold = (
             self.default_threshold if threshold is None else float(threshold)
         )
 
-        if self.count() == 0:
+        total_count = self.count()
+        if total_count == 0:
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             return CacheResult(hit=False, similarity=0.0, latency_ms=elapsed_ms)
 
+        n_results = min(max(1, int(top_k)), total_count)
         normalized_query = self._normalize_prompt(prompt)
         query_embedding = self.embed(normalized_query)
         results = self.collection.query(
             query_embeddings=[query_embedding],
-            n_results=1,
+            n_results=n_results,
+            where={"scope": scope},
             include=["metadatas", "documents", "distances"],
         )
 
-        distances = results.get("distances") or [[]]
-        documents = results.get("documents") or [[]]
-        metadatas = results.get("metadatas") or [[]]
-        if not distances[0]:
+        distances = (results.get("distances") or [[]])[0]
+        documents = (results.get("documents") or [[]])[0]
+        metadatas = (results.get("metadatas") or [[]])[0]
+        if not distances:
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             return CacheResult(hit=False, similarity=0.0, latency_ms=elapsed_ms)
 
-        distance = float(distances[0][0])
-        doc = documents[0][0] if documents[0] else None
-        meta = metadatas[0][0] if metadatas[0] else {}
-        stage1_sim = max(0.0, min(1.0, 1.0 - distance))
+        candidates: list[tuple[float, str | None, dict]] = []
+        for idx, dist in enumerate(distances):
+            doc = documents[idx] if idx < len(documents) else None
+            meta = (metadatas[idx] if idx < len(metadatas) else None) or {}
+            stage1_sim = max(0.0, min(1.0, 1.0 - float(dist)))
+            candidates.append((stage1_sim, doc, meta))
+
+        best_stage1_sim, best_stage1_doc, best_stage1_meta = candidates[0]
 
         # Stage-1 only mode (baseline / legacy behavior)
         if not self.use_verifier:
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            if stage1_sim >= active_threshold:
+            if best_stage1_sim >= active_threshold:
                 return CacheResult(
                     hit=True,
-                    similarity=stage1_sim,
-                    response=meta["response"],
-                    matched_prompt=doc,
-                    original_model=meta.get("model"),
+                    similarity=best_stage1_sim,
+                    response=best_stage1_meta["response"],
+                    matched_prompt=best_stage1_doc,
+                    original_model=best_stage1_meta.get("model"),
                     latency_ms=elapsed_ms,
                 )
             return CacheResult(
                 hit=False,
-                similarity=stage1_sim,
-                matched_prompt=doc,
+                similarity=best_stage1_sim,
+                matched_prompt=best_stage1_doc,
                 latency_ms=elapsed_ms,
             )
 
-        # Two-stage mode: short-circuit low-recall candidates before Cross-Encoder
-        if doc is None or stage1_sim < self.candidate_threshold:
+        # Two-stage mode: collect all qualifying Stage-1 candidates up to top_k
+        qualifying = [
+            (sim, doc, meta)
+            for sim, doc, meta in candidates
+            if doc is not None and sim >= self.candidate_threshold
+        ]
+        if not qualifying:
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             return CacheResult(
                 hit=False,
-                similarity=stage1_sim,
-                matched_prompt=doc,
+                similarity=best_stage1_sim,
+                matched_prompt=best_stage1_doc,
                 latency_ms=elapsed_ms,
             )
 
-        verify_score = self.verify_equivalence(doc, normalized_query)
+        verify_scores = self.verify_equivalence_batch(
+            [doc for _, doc, _ in qualifying], normalized_query
+        )
+        best_idx = 0
+        best_verify_score = verify_scores[0]
+        for idx in range(1, len(verify_scores)):
+            if verify_scores[idx] > best_verify_score:
+                best_verify_score = verify_scores[idx]
+                best_idx = idx
+
+        _, best_doc, best_meta = qualifying[best_idx]
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
-        if verify_score >= active_threshold:
+        if best_verify_score >= active_threshold:
             return CacheResult(
                 hit=True,
-                similarity=verify_score,
-                response=meta["response"],
-                matched_prompt=doc,
-                original_model=meta.get("model"),
+                similarity=best_verify_score,
+                response=best_meta["response"],
+                matched_prompt=best_doc,
+                original_model=best_meta.get("model"),
                 latency_ms=elapsed_ms,
             )
 
         return CacheResult(
             hit=False,
-            similarity=verify_score,
-            matched_prompt=doc,
+            similarity=best_verify_score,
+            matched_prompt=best_doc,
             latency_ms=elapsed_ms,
         )
 
@@ -230,9 +281,10 @@ class SemanticCache:
         model: str,
         input_tokens: int = 0,
         output_tokens: int = 0,
+        scope: str = "default",
     ) -> None:
         normalized = self._normalize_prompt(prompt)
-        doc_id = self._prompt_id(normalized)
+        doc_id = self._prompt_id(normalized, scope=scope)
         embedding = self.embed(normalized)
         self.collection.upsert(
             ids=[doc_id],
@@ -240,6 +292,7 @@ class SemanticCache:
             documents=[normalized],
             metadatas=[
                 {
+                    "scope": scope,
                     "response": response,
                     "model": model,
                     "input_tokens": int(input_tokens),

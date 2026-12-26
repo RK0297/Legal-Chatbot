@@ -1,16 +1,22 @@
+import logging
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-MODEL_PRICING_PER_1M: dict[str, dict[str, float]] = {
-    "meta-llama/llama-3.3-70b-instruct": {"input": 0.40, "output": 0.40},
-    "meta-llama/llama-3.1-8b-instruct": {"input": 0.05, "output": 0.05},
-    "meta-llama/llama-3.2-3b-instruct": {"input": 0.02, "output": 0.02},
-    "gpt-4o": {"input": 2.50, "output": 10.00},
-    "gpt-4o-mini": {"input": 0.15, "output": 0.60},
-}
+logger = logging.getLogger(__name__)
 
-DEFAULT_FALLBACK_MODEL = "meta-llama/llama-3.1-8b-instruct"
+# (input_per_1m, output_per_1m) in USD.
+# Source: live OpenRouter API (https://openrouter.ai/api/v1/models), fetched 2026-12-26.
+# Note: anthropic/claude-3.5-sonnet is no longer listed in the live catalog on that date;
+# its entry uses the documented historical OpenRouter rate ($3.00 / $15.00 per 1M tokens).
+MODEL_PRICING_PER_1M: dict[str, tuple[float, float]] = {
+    "meta-llama/llama-3.3-70b-instruct": (0.59, 0.79),
+    "meta-llama/llama-3.1-8b-instruct": (0.02, 0.04),
+    "openai/gpt-4o": (2.50, 10.00),
+    "openai/gpt-4o-mini": (0.15, 0.60),
+    "anthropic/claude-3.5-sonnet": (3.00, 15.00),
+}
 
 
 class Settings(BaseSettings):
@@ -22,12 +28,13 @@ class Settings(BaseSettings):
 
     llm_api_base_url: str = "https://openrouter.ai/api/v1"
     llm_api_key: str = ""
+    routegate_api_key: str | None = None
     strong_model: str = "meta-llama/llama-3.3-70b-instruct"
     weak_model: str = "meta-llama/llama-3.1-8b-instruct"
     openrouter_site_url: str = "http://localhost:8000"
     openrouter_app_name: str = "RouteGate"
 
-    cache_similarity_threshold: float = 0.10
+    cache_similarity_threshold: float = 0.20
     cache_candidate_threshold: float = 0.60
     cache_verifier_model: str = "cross-encoder/nli-deberta-v3-xsmall"
     router_threshold: float = 0.50
@@ -39,15 +46,34 @@ class Settings(BaseSettings):
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     router_base_model: str = "distilbert-base-uncased"
 
+    @field_validator("routegate_api_key", mode="before")
+    @classmethod
+    def _empty_key_to_none(cls, value: str | None) -> str | None:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
-def estimate_cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
-    normalized = model.strip().removesuffix(":free")
-    rates = MODEL_PRICING_PER_1M.get(
-        normalized, MODEL_PRICING_PER_1M[DEFAULT_FALLBACK_MODEL]
-    )
-    return float(
-        (input_tokens * rates["input"] + output_tokens * rates["output"]) / 1_000_000
-    )
+
+def estimate_cost_usd(
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    *,
+    strict: bool = False,
+) -> float:
+    normalized = model.strip().lower()
+    if normalized.endswith(":free"):
+        return 0.0
+
+    rates = MODEL_PRICING_PER_1M.get(normalized)
+    if rates is None:
+        if strict:
+            raise ValueError(f"Unknown model pricing: {model}")
+        logger.warning("Unknown model pricing for %r; returning 0.0 USD.", model)
+        return 0.0
+
+    input_rate, output_rate = rates
+    return float((input_tokens * input_rate + output_tokens * output_rate) / 1_000_000)
 
 
 @lru_cache

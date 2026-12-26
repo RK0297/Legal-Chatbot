@@ -43,7 +43,7 @@ class ChatChoice(BaseModel):
 class RouteGateMeta(BaseModel):
     cache_hit: bool
     cache_similarity: float
-    tier: Literal["cache", "weak", "strong"]
+    tier: Literal["cache", "weak", "strong", "direct"]
     p_hard: float | None = None
     router_threshold: float
     proxy_overhead_ms: float
