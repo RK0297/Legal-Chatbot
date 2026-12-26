@@ -1,8 +1,14 @@
-"""Compare Stage-1 Cosine Only vs. Two-Stage ChromaDB + Cross-Encoder Semantic Cache.
+"""Evaluate 4 RouteGate semantic cache configurations and 5-fold out-of-fold CV.
+
+Configurations:
+    baseline_stage1        Stage-1 Cosine Only (all-MiniLM-L6-v2, top_k=1)
+    two_stage_nli_top1     Two-Stage ChromaDB (top_k=1) + nli-deberta-v3-xsmall
+    two_stage_nli_top3     Two-Stage ChromaDB (top_k=3) + nli-deberta-v3-xsmall
+    two_stage_quora_top3   Two-Stage ChromaDB (top_k=3) + quora-distilroberta-base
 
 Outputs:
-    artifacts/cache_eval_results.json    Baseline vs. Two-Stage sweep metrics & diagnostics
-    artifacts/cache_threshold_curve.png  2-panel side-by-side comparison curve
+    artifacts/cache_eval_results.json    4-config metrics, diagnostics & 5-fold OOF CV
+    artifacts/cache_threshold_curve.png  2-panel before/after comparison curve
 """
 
 from __future__ import annotations
@@ -17,6 +23,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from sklearn.model_selection import StratifiedKFold
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -60,9 +67,35 @@ TWO_STAGE_THRESHOLDS: list[float] = [
     0.95,
 ]
 
+QUORA_THRESHOLDS: list[float] = [
+    0.05,
+    0.10,
+    0.15,
+    0.20,
+    0.25,
+    0.30,
+    0.40,
+    0.50,
+    0.60,
+    0.70,
+    0.75,
+    0.80,
+    0.85,
+    0.90,
+    0.95,
+    0.97,
+    0.98,
+    0.99,
+]
+
 ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
 RESULTS_JSON_PATH = ARTIFACTS_DIR / "cache_eval_results.json"
 CURVE_PNG_PATH = ARTIFACTS_DIR / "cache_threshold_curve.png"
+CANDIDATE_THRESHOLD = 0.60
+NLI_VERIFIER_MODEL = "cross-encoder/nli-deberta-v3-xsmall"
+QUORA_VERIFIER_MODEL = "cross-encoder/quora-distilroberta-base"
+CV_FOLDS = 5
+CV_SEED = 42
 
 
 def _evaluate_records(records: list[dict], thresholds: list[float]) -> dict:
@@ -232,29 +265,228 @@ def _print_sweep(title: str, result: dict) -> None:
         )
 
 
-def _plot_two_panel(baseline: dict, two_stage: dict, verifier_model: str) -> None:
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.2), dpi=150, sharey=True)
+def _select_threshold(
+    train_records: list[dict],
+    thresholds: list[float],
+    max_fhr: float,
+) -> tuple[float | None, dict | None]:
+    """Select highest training THR subject to training FHR <= max_fhr (tie: higher t)."""
+    pos = [r for r in train_records if r["should_hit"]]
+    neg = [r for r in train_records if not r["should_hit"]]
+    n_pos = max(1, len(pos))
+    n_neg = max(1, len(neg))
+
+    best_key: tuple[float, float] | None = None
+    best_t: float | None = None
+    best_stats: dict | None = None
+    for t in thresholds:
+        th = sum(
+            1 for r in pos if r["passed_gate"] and r["score"] >= t and r["exact_doc_match"]
+        )
+        wdh = sum(
+            1
+            for r in pos
+            if r["passed_gate"] and r["score"] >= t and not r["exact_doc_match"]
+        )
+        nmfh = sum(1 for r in neg if r["passed_gate"] and r["score"] >= t)
+        fhr = (wdh + nmfh) / n_neg
+        if fhr <= max_fhr:
+            thr = th / n_pos
+            key = (thr, float(t))
+            if best_key is None or key > best_key:
+                best_key = key
+                best_t = float(t)
+                best_stats = {
+                    "threshold": float(t),
+                    "true_hit_rate": round(thr, 6),
+                    "false_hit_rate": round(fhr, 6),
+                }
+    return best_t, best_stats
+
+
+def _run_stratified_oof_cv(
+    records: list[dict],
+    thresholds: list[float],
+    n_splits: int = CV_FOLDS,
+    seed: int = CV_SEED,
+) -> dict:
+    """Stratified 5-fold out-of-fold threshold selection on category."""
+    categories = np.asarray([r["category"] for r in records])
+    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=seed)
+    splits = list(skf.split(np.zeros(len(records)), categories))
+
+    rules = {
+        "le_2pct_fhr": 0.02,
+        "zero_fhr": 0.0,
+    }
+    output: dict[str, dict] = {}
+    for rule_name, max_fhr in rules.items():
+        total_th = 0
+        total_wdh = 0
+        total_nmfh = 0
+        total_pos = 0
+        total_neg = 0
+        selected_thresholds: list[float | None] = []
+        fold_details: list[dict] = []
+
+        for fold_idx, (tr_idx, va_idx) in enumerate(splits):
+            tr_recs = [records[int(i)] for i in tr_idx]
+            va_recs = [records[int(i)] for i in va_idx]
+            sel_t, tr_stats = _select_threshold(tr_recs, thresholds, max_fhr=max_fhr)
+            selected_thresholds.append(sel_t)
+
+            va_pos = [r for r in va_recs if r["should_hit"]]
+            va_neg = [r for r in va_recs if not r["should_hit"]]
+            th = (
+                sum(
+                    1
+                    for r in va_pos
+                    if r["passed_gate"] and r["score"] >= sel_t and r["exact_doc_match"]
+                )
+                if sel_t is not None
+                else 0
+            )
+            wdh = (
+                sum(
+                    1
+                    for r in va_pos
+                    if r["passed_gate"]
+                    and r["score"] >= sel_t
+                    and not r["exact_doc_match"]
+                )
+                if sel_t is not None
+                else 0
+            )
+            nmfh = (
+                sum(1 for r in va_neg if r["passed_gate"] and r["score"] >= sel_t)
+                if sel_t is not None
+                else 0
+            )
+
+            total_th += th
+            total_wdh += wdh
+            total_nmfh += nmfh
+            total_pos += len(va_pos)
+            total_neg += len(va_neg)
+
+            fold_details.append(
+                {
+                    "fold": fold_idx + 1,
+                    "selected_threshold": sel_t,
+                    "train_stats": tr_stats,
+                    "val_true_hits": th,
+                    "val_wrong_doc_hits": wdh,
+                    "val_near_miss_false_hits": nmfh,
+                    "val_thr": round(th / max(1, len(va_pos)), 6),
+                    "val_fhr": round((wdh + nmfh) / max(1, len(va_neg)), 6),
+                }
+            )
+
+        total_fh = total_wdh + total_nmfh
+        oof_thr = total_th / max(1, total_pos)
+        oof_fhr = total_fh / max(1, total_neg)
+        denom = total_th + total_fh
+        oof_precision = (total_th / denom) if denom > 0 else 1.0
+        oof_f1 = (
+            (2.0 * oof_precision * oof_thr / (oof_precision + oof_thr))
+            if (oof_precision + oof_thr) > 0
+            else 0.0
+        )
+
+        output[rule_name] = {
+            "rule": f"max train THR s.t. train FHR <= {max_fhr:.2f} (tie: higher t)",
+            "n_splits": n_splits,
+            "seed": seed,
+            "selected_thresholds": selected_thresholds,
+            "oof_true_hits": total_th,
+            "oof_wrong_doc_hits": total_wdh,
+            "oof_near_miss_false_hits": total_nmfh,
+            "oof_thr": round(oof_thr, 6),
+            "oof_fhr": round(oof_fhr, 6),
+            "oof_precision": round(oof_precision, 6),
+            "oof_f1": round(oof_f1, 6),
+            "folds": fold_details,
+        }
+
+    return output
+
+
+def _collect_records(
+    cache: SemanticCache,
+    top_k: int,
+    stage1_scores: list[float] | None = None,
+) -> list[dict]:
+    """Store all 200 pairs in cache and collect lookup records at threshold=0.0."""
+    for i, pair in enumerate(CACHE_EVAL_PAIRS):
+        cache.store(
+            prompt=pair["cached_prompt"],
+            response=f"cached_response_{i}",
+            model="eval-model",
+        )
+
+    records: list[dict] = []
+    for idx, pair in enumerate(CACHE_EVAL_PAIRS):
+        res = cache.lookup(pair["query_prompt"], threshold=0.0, top_k=top_k)
+        norm_exp = cache._normalize_prompt(pair["cached_prompt"])
+        if not cache.use_verifier:
+            s1_sim = float(res.similarity)
+            passed_gate = res.matched_prompt is not None
+            score = s1_sim
+        else:
+            assert stage1_scores is not None
+            s1_sim = float(stage1_scores[idx])
+            passed_gate = bool(
+                res.matched_prompt is not None and s1_sim >= cache.candidate_threshold
+            )
+            score = float(res.similarity) if passed_gate else 0.0
+
+        records.append(
+            {
+                "cached_prompt": pair["cached_prompt"],
+                "query_prompt": pair["query_prompt"],
+                "should_hit": pair["should_hit"],
+                "category": pair["category"],
+                "score": score,
+                "stage1_sim": s1_sim,
+                "passed_gate": passed_gate,
+                "matched_prompt": res.matched_prompt,
+                "exact_doc_match": res.matched_prompt == norm_exp,
+                "latency_ms": float(res.latency_ms),
+            }
+        )
+    return records
+
+
+def _plot_two_panel(
+    baseline: dict,
+    two_stage_top3: dict,
+    oof_cv_top3: dict,
+    verifier_model: str,
+) -> None:
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.6), dpi=150, sharey=True)
 
     panels = [
         (
             ax1,
             baseline,
-            "Stage-1 Cosine Only\n(all-MiniLM-L6-v2)",
+            "Stage-1 Cosine Only\n(all-MiniLM-L6-v2, top_k=1)",
             "Cosine Similarity Threshold",
             (0.70, 0.985),
             "lower left",
+            True,
         ),
         (
             ax2,
-            two_stage,
-            f"Two-Stage: ChromaDB (≥0.60) + Cross-Encoder\n({verifier_model})",
+            two_stage_top3,
+            f"Two-Stage: ChromaDB (≥{CANDIDATE_THRESHOLD:.2f}, top_k=3) + Cross-Encoder\n({verifier_model})",
             "Bidirectional Entailment Threshold",
-            (0.05, 0.96),
+            (0.03, 0.97),
             "upper right",
+            False,
         ),
     ]
 
-    for ax, res, title, xlabel, xlim, legend_loc in panels:
+    for ax, res, title, xlabel, xlim, legend_loc, is_stage1 in panels:
         sweep = res["sweep"]
         xs = [r["threshold"] for r in sweep]
         thr_pct = [100.0 * r["true_hit_rate"] for r in sweep]
@@ -291,23 +523,21 @@ def _plot_two_panel(baseline: dict, two_stage: dict, verifier_model: str) -> Non
                 linewidth=1.8,
                 label=f"≤2% FHR: t={bt:.2f}",
             )
-            if bt > 0.7:
-                offset = (-94, 34)
-            else:
-                offset = (16, 18)
+            offset = (-118, 92) if is_stage1 else (16, 10)
             ax.annotate(
-                f"t = {bt:.2f}\nTHR: {b_thr:.1f}%\nFHR: {b_fhr:.1f}%",
+                f"≤2% FHR (t={bt:.2f})\nTHR: {b_thr:.1f}%\nFHR: {b_fhr:.1f}%",
                 xy=(bt, b_thr),
                 xytext=offset,
                 textcoords="offset points",
-                fontsize=8.5,
+                fontsize=8.2,
                 bbox={
                     "boxstyle": "round,pad=0.3",
                     "fc": "white",
                     "ec": "#2ca02c",
-                    "alpha": 0.94,
+                    "alpha": 0.95,
                 },
                 arrowprops={"arrowstyle": "->", "color": "#2ca02c", "lw": 1.2},
+                zorder=6,
             )
 
         zero_row = res["zero_false_hit_metrics"]
@@ -320,35 +550,64 @@ def _plot_two_panel(baseline: dict, two_stage: dict, verifier_model: str) -> Non
                 zt,
                 color="#6a3d9a",
                 linestyle=":",
-                linewidth=1.7,
+                linewidth=1.8,
                 label=f"0% FHR: t={zt:.2f}",
             )
+            z_offset = (18, -38) if (best_row is not None and abs(zt - best_row["threshold"]) < 0.25) else (16, 14)
             ax.annotate(
-                f"0% FHR\nt={zt:.2f} ({z_thr:.1f}%)",
+                f"0% FHR (t={zt:.2f})\nTHR: {z_thr:.1f}%",
                 xy=(zt, z_thr),
-                xytext=(14, 18),
+                xytext=z_offset,
                 textcoords="offset points",
-                fontsize=8.0,
+                fontsize=8.2,
                 bbox={
-                    "boxstyle": "round,pad=0.25",
+                    "boxstyle": "round,pad=0.28",
                     "fc": "white",
                     "ec": "#6a3d9a",
-                    "alpha": 0.92,
+                    "alpha": 0.95,
                 },
                 arrowprops={"arrowstyle": "->", "color": "#6a3d9a", "lw": 1.1},
+                zorder=6,
             )
 
-        ax.set_title(title, fontsize=11, fontweight="bold", pad=10)
-        ax.set_xlabel(xlabel, fontsize=10.5)
-        ax.set_xlim(*xlim)
-        ax.set_ylim(0, 100)
-        ax.grid(True, linestyle=":", alpha=0.6)
-        ax.legend(loc=legend_loc, frameon=True, fontsize=8.5)
+        if not is_stage1:
+            le2 = oof_cv_top3["le_2pct_fhr"]
+            zf = oof_cv_top3["zero_fhr"]
+            note_text = (
+                "5-Fold OOF CV (stratified by category):\n"
+                f"• ≤2% rule: THR {100*le2['oof_thr']:.1f}%, FHR {100*le2['oof_fhr']:.1f}%, "
+                f"Prec {le2['oof_precision']:.3f}\n"
+                f"• 0% rule:  THR {100*zf['oof_thr']:.1f}%, FHR {100*zf['oof_fhr']:.1f}%, "
+                f"Prec {zf['oof_precision']:.3f}"
+            )
+            ax.text(
+                0.98,
+                0.50,
+                note_text,
+                transform=ax.transAxes,
+                ha="right",
+                va="center",
+                fontsize=8.0,
+                bbox={
+                    "boxstyle": "round,pad=0.4",
+                    "fc": "#f8f9fa",
+                    "ec": "#adb5bd",
+                    "alpha": 0.96,
+                },
+                zorder=7,
+            )
 
-    ax1.set_ylabel("Rate (%)", fontsize=10.5)
+        ax.set_title(title, fontsize=10.8, fontweight="bold", pad=10)
+        ax.set_xlabel(xlabel, fontsize=10.3)
+        ax.set_xlim(*xlim)
+        ax.set_ylim(0, 102)
+        ax.grid(True, linestyle=":", alpha=0.6)
+        ax.legend(loc=legend_loc, frameon=True, fontsize=8.3, framealpha=0.95)
+
+    ax1.set_ylabel("Rate (%)", fontsize=10.3)
     fig.suptitle(
-        "RouteGate Semantic Cache Evaluation: Before vs. After Stage-2 NLI Verification",
-        fontsize=13,
+        "RouteGate Semantic Cache Evaluation: Stage-1 Cosine vs. Two-Stage Top-3 NLI Verifier",
+        fontsize=12.8,
         fontweight="bold",
         y=1.01,
     )
@@ -360,159 +619,169 @@ def _plot_two_panel(baseline: dict, two_stage: dict, verifier_model: str) -> Non
 def main() -> None:
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Check shared cached_prompt strings across pairs
     shared = [
         (k, v)
-        for k, v in Counter(" ".join(p["cached_prompt"].split()) for p in CACHE_EVAL_PAIRS).items()
+        for k, v in Counter(
+            " ".join(p["cached_prompt"].split()) for p in CACHE_EVAL_PAIRS
+        ).items()
         if v > 1
     ]
 
-    # Build a single two-stage ephemeral cache (also lets us run Stage-1 only baseline)
-    cache_s1 = SemanticCache(ephemeral=True, collection_name="eval_stage1", use_verifier=False)
-    for i, pair in enumerate(CACHE_EVAL_PAIRS):
-        cache_s1.store(
-            prompt=pair["cached_prompt"],
-            response=f"cached_response_{i}",
-            model="eval-model",
-        )
+    # 1. Baseline: Stage-1 Cosine Only (all-MiniLM-L6-v2, top_k=1)
+    cache_s1 = SemanticCache(
+        ephemeral=True,
+        collection_name="eval_baseline_stage1",
+        use_verifier=False,
+    )
+    s1_records = _collect_records(cache_s1, top_k=1)
+    s1_scores = [r["score"] for r in s1_records]
     unique_cached = cache_s1.count()
-
     print(
         f"Inserted {len(CACHE_EVAL_PAIRS)} pairs into ephemeral ChromaDB "
         f"({unique_cached} unique cached prompts)."
     )
     if shared:
         print(f"Shared cached_prompts (reused intentionally across categories): {shared}")
+    baseline_stage1 = _evaluate_records(s1_records, STAGE1_THRESHOLDS)
+    baseline_stage1["verifier_model"] = None
+    baseline_stage1["top_k"] = 1
+    baseline_stage1["candidate_threshold"] = None
 
-    # Baseline: Stage-1 Cosine Only
-    s1_records: list[dict] = []
-    for pair in CACHE_EVAL_PAIRS:
-        res = cache_s1.lookup(pair["query_prompt"], threshold=0.0)
-        norm_exp = cache_s1._normalize_prompt(pair["cached_prompt"])
-        s1_records.append(
-            {
-                "cached_prompt": pair["cached_prompt"],
-                "query_prompt": pair["query_prompt"],
-                "should_hit": pair["should_hit"],
-                "category": pair["category"],
-                "score": float(res.similarity),
-                "passed_gate": res.matched_prompt is not None,
-                "matched_prompt": res.matched_prompt,
-                "exact_doc_match": res.matched_prompt == norm_exp,
-                "latency_ms": float(res.latency_ms),
-            }
-        )
-    baseline = _evaluate_records(s1_records, STAGE1_THRESHOLDS)
-
-    # Two-Stage: ChromaDB recall (>= candidate_threshold) + Cross-Encoder verifier
-    cache_2s = SemanticCache(
-        ephemeral=True, collection_name="eval_two_stage", use_verifier=True
+    # 2. Two-Stage: ChromaDB (>=0.60, top_k=1) + nli-deberta-v3-xsmall
+    cache_nli_1 = SemanticCache(
+        ephemeral=True,
+        collection_name="eval_two_stage_nli_top1",
+        use_verifier=True,
+        verifier_model=NLI_VERIFIER_MODEL,
+        candidate_threshold=CANDIDATE_THRESHOLD,
     )
-    for i, pair in enumerate(CACHE_EVAL_PAIRS):
-        cache_2s.store(
-            prompt=pair["cached_prompt"],
-            response=f"cached_response_{i}",
-            model="eval-model",
-        )
+    nli_top1_records = _collect_records(cache_nli_1, top_k=1, stage1_scores=s1_scores)
+    two_stage_nli_top1 = _evaluate_records(nli_top1_records, TWO_STAGE_THRESHOLDS)
+    two_stage_nli_top1["verifier_model"] = NLI_VERIFIER_MODEL
+    two_stage_nli_top1["top_k"] = 1
+    two_stage_nli_top1["candidate_threshold"] = CANDIDATE_THRESHOLD
 
-    s2_records: list[dict] = []
-    for idx, pair in enumerate(CACHE_EVAL_PAIRS):
-        res = cache_2s.lookup(pair["query_prompt"], threshold=0.0)
-        norm_exp = cache_2s._normalize_prompt(pair["cached_prompt"])
-        passed_gate = s1_records[idx]["score"] >= cache_2s.candidate_threshold
-        s2_records.append(
-            {
-                "cached_prompt": pair["cached_prompt"],
-                "query_prompt": pair["query_prompt"],
-                "should_hit": pair["should_hit"],
-                "category": pair["category"],
-                "score": float(res.similarity) if passed_gate else 0.0,
-                "stage1_sim": s1_records[idx]["score"],
-                "passed_gate": bool(passed_gate and res.matched_prompt is not None),
-                "matched_prompt": res.matched_prompt,
-                "exact_doc_match": res.matched_prompt == norm_exp,
-                "latency_ms": float(res.latency_ms),
-            }
-        )
-    two_stage = _evaluate_records(s2_records, TWO_STAGE_THRESHOLDS)
+    # 3. Two-Stage: ChromaDB (>=0.60, top_k=3) + nli-deberta-v3-xsmall (production default)
+    cache_nli_3 = SemanticCache(
+        ephemeral=True,
+        collection_name="eval_two_stage_nli_top3",
+        use_verifier=True,
+        verifier_model=NLI_VERIFIER_MODEL,
+        candidate_threshold=CANDIDATE_THRESHOLD,
+    )
+    nli_top3_records = _collect_records(cache_nli_3, top_k=3, stage1_scores=s1_scores)
+    two_stage_nli_top3 = _evaluate_records(nli_top3_records, TWO_STAGE_THRESHOLDS)
+    two_stage_nli_top3["verifier_model"] = NLI_VERIFIER_MODEL
+    two_stage_nli_top3["top_k"] = 3
+    two_stage_nli_top3["candidate_threshold"] = CANDIDATE_THRESHOLD
 
-    _print_sweep("Baseline: Stage-1 Cosine Only (all-MiniLM-L6-v2)", baseline)
+    # 4. Two-Stage: ChromaDB (>=0.60, top_k=3) + quora-distilroberta-base
+    cache_quora_3 = SemanticCache(
+        ephemeral=True,
+        collection_name="eval_two_stage_quora_top3",
+        use_verifier=True,
+        verifier_model=QUORA_VERIFIER_MODEL,
+        candidate_threshold=CANDIDATE_THRESHOLD,
+    )
+    quora_top3_records = _collect_records(
+        cache_quora_3, top_k=3, stage1_scores=s1_scores
+    )
+    two_stage_quora_top3 = _evaluate_records(quora_top3_records, QUORA_THRESHOLDS)
+    two_stage_quora_top3["verifier_model"] = QUORA_VERIFIER_MODEL
+    two_stage_quora_top3["top_k"] = 3
+    two_stage_quora_top3["candidate_threshold"] = CANDIDATE_THRESHOLD
+
+    # Stratified 5-fold OOF CV on baseline_stage1 and two_stage_nli_top3
+    oof_cv = {
+        "baseline_stage1": _run_stratified_oof_cv(s1_records, STAGE1_THRESHOLDS),
+        "two_stage_nli_top3": _run_stratified_oof_cv(
+            nli_top3_records, TWO_STAGE_THRESHOLDS
+        ),
+    }
+
+    configs = {
+        "baseline_stage1": baseline_stage1,
+        "two_stage_nli_top1": two_stage_nli_top1,
+        "two_stage_nli_top3": two_stage_nli_top3,
+        "two_stage_quora_top3": two_stage_quora_top3,
+    }
+
+    _print_sweep("baseline_stage1: Stage-1 Cosine Only (top_k=1)", baseline_stage1)
     _print_sweep(
-        f"Two-Stage: ChromaDB (>={cache_2s.candidate_threshold:.2f}) + {cache_2s.verifier_model}",
-        two_stage,
+        f"two_stage_nli_top1: ChromaDB (>={CANDIDATE_THRESHOLD:.2f}, top_k=1) + {NLI_VERIFIER_MODEL}",
+        two_stage_nli_top1,
+    )
+    _print_sweep(
+        f"two_stage_nli_top3: ChromaDB (>={CANDIDATE_THRESHOLD:.2f}, top_k=3) + {NLI_VERIFIER_MODEL}",
+        two_stage_nli_top3,
+    )
+    _print_sweep(
+        f"two_stage_quora_top3: ChromaDB (>={CANDIDATE_THRESHOLD:.2f}, top_k=3) + {QUORA_VERIFIER_MODEL}",
+        two_stage_quora_top3,
     )
 
-    # Side-by-side summary table
-    print("\n=== Side-by-Side Comparison: Baseline vs. Two-Stage ===")
-    b_le2 = baseline["best_threshold_le_2pct_metrics"]
-    t_le2 = two_stage["best_threshold_le_2pct_metrics"]
-    b_zero = baseline["zero_false_hit_metrics"]
-    t_zero = two_stage["zero_false_hit_metrics"]
-    b_f1 = baseline["best_threshold_f1_metrics"]
-    t_f1 = two_stage["best_threshold_f1_metrics"]
-
-    def fmt_le2(m: dict | None) -> str:
-        if not m:
-            return "N/A"
-        return (
-            f"{100*m['true_hit_rate']:.1f}% @ t={m['threshold']:.2f} "
-            f"(FHR={100*m['false_hit_rate']:.1f}%, Prec={m['precision']:.3f})"
+    # Side-by-side 4-configuration comparison table
+    print("\n=== Side-by-Side Comparison of All 4 Cache Configurations (N=200) ===")
+    header = (
+        f"{'Config':22s} | {'THR@<=2% (t, FHR)':22s} | {'THR@0% (t)':14s} | "
+        f"{'Prec@<=2%':>9s} | {'p50 ms':>7s} | {'p95 ms':>7s}"
+    )
+    print(header)
+    print("-" * len(header))
+    for name, res in configs.items():
+        le2 = res["best_threshold_le_2pct_metrics"]
+        zero = res["zero_false_hit_metrics"]
+        le2_str = (
+            f"{100*le2['true_hit_rate']:.1f}% ({le2['threshold']:.2f}, {100*le2['false_hit_rate']:.1f}%)"
+            if le2
+            else "N/A"
+        )
+        zero_str = (
+            f"{100*zero['true_hit_rate']:.1f}% ({zero['threshold']:.2f})"
+            if zero
+            else "None"
+        )
+        prec_str = f"{le2['precision']:.3f}" if le2 else "N/A"
+        print(
+            f"{name:22s} | {le2_str:22s} | {zero_str:14s} | "
+            f"{prec_str:>9s} | {res['lookup_latency_ms']['p50']:7.2f} | "
+            f"{res['lookup_latency_ms']['p95']:7.2f}"
         )
 
-    def fmt_zero(m: dict | None) -> str:
-        if not m:
-            return "None (never reaches 0%)"
-        return f"{100*m['true_hit_rate']:.1f}% @ t={m['threshold']:.2f} (Prec=1.000)"
+    # 5-fold OOF CV summary
+    print("\n=== Stratified 5-Fold Out-of-Fold CV (stratified on category, seed=42) ===")
+    for cfg_name in ("baseline_stage1", "two_stage_nli_top3"):
+        print(f"\n[{cfg_name}]")
+        for rule_name in ("le_2pct_fhr", "zero_fhr"):
+            cv = oof_cv[cfg_name][rule_name]
+            print(
+                f"  {rule_name:12s} | fold_ts={cv['selected_thresholds']} | "
+                f"OOF THR={100*cv['oof_thr']:.1f}% | "
+                f"OOF FHR={100*cv['oof_fhr']:.1f}% | "
+                f"OOF Prec={cv['oof_precision']:.3f} | "
+                f"OOF F1={cv['oof_f1']:.3f}"
+            )
 
-    comp_rows = [
-        ("THR at FHR <= 2%", fmt_le2(b_le2), fmt_le2(t_le2)),
-        ("THR at FHR == 0%", fmt_zero(b_zero), fmt_zero(t_zero)),
-        (
-            "Best F1",
-            f"{b_f1['f1']:.3f} @ t={b_f1['threshold']:.2f} (FHR={100*b_f1['false_hit_rate']:.1f}%)",
-            f"{t_f1['f1']:.3f} @ t={t_f1['threshold']:.2f} (FHR={100*t_f1['false_hit_rate']:.1f}%)",
-        ),
-        (
-            "Stage-1 Recall Gate",
-            "200/200 (100%)",
-            f"{two_stage['stage1_pass_count']}/200 (sim >= {cache_2s.candidate_threshold:.2f})",
-        ),
-        (
-            "Lookup Latency p50",
-            f"{baseline['lookup_latency_ms']['p50']:.2f} ms",
-            f"{two_stage['lookup_latency_ms']['p50']:.2f} ms",
-        ),
-        (
-            "Lookup Latency p95",
-            f"{baseline['lookup_latency_ms']['p95']:.2f} ms",
-            f"{two_stage['lookup_latency_ms']['p95']:.2f} ms",
-        ),
-    ]
-    print(f"{'Metric':22s} | {'Stage-1 Cosine Only':38s} | {'Two-Stage (RouteGate)':38s}")
-    print("-" * 104)
-    for name, left, right in comp_rows:
-        print(f"{name:22s} | {left:38s} | {right:38s}")
-
-    # Per-category mean & median scores side-by-side
-    print("\n=== Per-Category Scores: Baseline Cosine vs. Two-Stage Verify Score ===")
+    # Per-category summary comparing baseline vs production top_k=3 NLI
+    print("\n=== Per-Category Scores: baseline_stage1 vs. two_stage_nli_top3 ===")
     print(
         f"{'Category':28s} | {'N':>3s} | {'S1 Mean':>7s} | {'S1 Med':>7s} | "
-        f"{'2S Mean':>7s} | {'2S Med':>7s}"
+        f"{'NLI3 Mean':>9s} | {'NLI3 Med':>8s}"
     )
-    print("-" * 74)
-    for cat in sorted(baseline["category_stats"].keys()):
-        bs = baseline["category_stats"][cat]
-        ts = two_stage["category_stats"][cat]
+    print("-" * 77)
+    for cat in sorted(baseline_stage1["category_stats"].keys()):
+        bs = baseline_stage1["category_stats"][cat]
+        ts = two_stage_nli_top3["category_stats"][cat]
         print(
             f"{cat:28s} | {bs['count']:3d} | "
             f"{bs['mean_score']:7.4f} | {bs['median_score']:7.4f} | "
-            f"{ts['mean_score']:7.4f} | {ts['median_score']:7.4f}"
+            f"{ts['mean_score']:9.4f} | {ts['median_score']:8.4f}"
         )
 
-    # False hits at Two-Stage best_threshold_le_2pct
-    bt = two_stage["best_threshold_le_2pct"]
-    print(f"\n=== Two-Stage False Hits at threshold={bt:.2f} ===")
-    fhs = two_stage["false_hits_at_best_threshold_le_2pct"]
+    # False hits at production default (two_stage_nli_top3) best_threshold_le_2pct
+    bt = two_stage_nli_top3["best_threshold_le_2pct"]
+    print(f"\n=== two_stage_nli_top3 False Hits at threshold={bt:.2f} ===")
+    fhs = two_stage_nli_top3["false_hits_at_best_threshold_le_2pct"]
     if not fhs:
         print("  None (0 false hits).")
     else:
@@ -526,19 +795,29 @@ def main() -> None:
                 print(f"    matched: {fh['matched_prompt']}")
 
     results = {
-        "embedding_model": cache_2s.embedding_model,
-        "verifier_model": cache_2s.verifier_model,
-        "candidate_threshold": cache_2s.candidate_threshold,
-        "default_verifier_threshold": cache_2s.default_threshold,
+        "embedding_model": cache_nli_3.embedding_model,
+        "verifier_model": NLI_VERIFIER_MODEL,
+        "quora_verifier_model": QUORA_VERIFIER_MODEL,
+        "candidate_threshold": CANDIDATE_THRESHOLD,
+        "default_verifier_threshold": cache_nli_3.default_threshold,
         "total_pairs": len(CACHE_EVAL_PAIRS),
         "unique_cached_prompts": unique_cached,
         "shared_cached_prompts": shared,
-        "baseline_stage1": baseline,
-        "two_stage": two_stage,
+        "baseline_stage1": baseline_stage1,
+        "two_stage_nli_top1": two_stage_nli_top1,
+        "two_stage_nli_top3": two_stage_nli_top3,
+        "two_stage_quora_top3": two_stage_quora_top3,
+        "two_stage": two_stage_nli_top3,
+        "oof_cv": oof_cv,
     }
     RESULTS_JSON_PATH.write_text(json.dumps(results, indent=2), encoding="utf-8")
 
-    _plot_two_panel(baseline, two_stage, cache_2s.verifier_model)
+    _plot_two_panel(
+        baseline_stage1,
+        two_stage_nli_top3,
+        oof_cv["two_stage_nli_top3"],
+        NLI_VERIFIER_MODEL,
+    )
 
     print(f"\nSaved results JSON to: {RESULTS_JSON_PATH}")
     print(f"Saved 2-panel curve to: {CURVE_PNG_PATH}")
